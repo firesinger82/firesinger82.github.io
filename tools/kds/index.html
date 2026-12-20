@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>항만 및 어항 설계기준 조회</title>
+<style>
+  :root{
+    --bg:#eef2f7; --surface:#fff; --line:#e4e9f0; --line2:#eef1f5;
+    --ink:#152230; --dim:#5c6b7c; --dim2:#7c8a9a;
+    --navy:#0e4d78; --navy-deep:#0b3b5e; --navy-soft:#e9f1f8;
+    --mark:#ffe6a1;
+    --kds-bg:#e9f1f8; --kds-fg:#0e4d78;
+    --kcs-bg:#e7f3ea; --kcs-fg:#1d6b3f;
+    --kpcs-bg:#f1ebfa; --kpcs-fg:#6b3fa0;
+    --ref-bg:#f5f7fa;
+    --shadow:0 1px 2px rgba(15,42,67,.05),0 2px 10px rgba(15,42,67,.05);
+    --mono:"D2Coding","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+       font-size:16px;line-height:1.66;-webkit-font-smoothing:antialiased}
+  a{color:var(--navy);text-decoration:none}
+  a:hover{color:var(--navy-deep);text-decoration:underline}
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px}
+  .appbar{background:var(--surface);border-bottom:1px solid var(--line);padding:14px 0}
+  .appbar .wrap{display:flex;align-items:center;gap:13px}
+  .logo{width:40px;height:40px;border-radius:10px;background:var(--navy);
+        display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .brand h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.2px;color:var(--ink)}
+  .brand .brandsub{font-size:13px;color:var(--dim);margin-top:2px}
+  .status{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--dim2);
+          background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 11px;white-space:nowrap}
+  nav .wrap{display:flex;gap:6px;padding-top:16px}
+  nav button{background:transparent;border:1px solid transparent;color:var(--dim);
+             font-size:15px;font-weight:500;padding:9px 17px;border-radius:9px;cursor:pointer;font-family:inherit}
+  nav button.on{background:var(--surface);color:var(--navy);border-color:var(--line);
+                box-shadow:var(--shadow);font-weight:700}
+  main{max-width:920px;margin:0 auto;padding:0 24px 10px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  .search{margin-top:14px;padding:18px}
+  .srow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:6px}
+  label{font-size:12.5px;font-weight:500;color:var(--dim)}
+  .inputwrap{position:relative}
+  .inputwrap .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--dim2);display:flex;pointer-events:none}
+  input[type=text]{width:100%;padding:12px 13px 12px 40px;border:1px solid var(--line);border-radius:10px;
+                   font-size:16px;font-family:inherit;color:var(--ink);background:#fff}
+  input[type=text]:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--navy-soft)}
+  select{padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;
+         font-family:inherit;background:#fff;color:var(--ink);cursor:pointer}
+  .btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:12px 23px;
+       font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;
+       display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .btn:hover{background:var(--navy-deep)}
+  .stat{font-size:14px;color:var(--dim);margin:18px 2px 12px}
+  .stat b{color:var(--ink);font-weight:700}
+  .results{display:flex;flex-direction:column;gap:12px}
+  .hit{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+       box-shadow:var(--shadow);padding:19px 21px}
+  .hit>div:first-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .code{font-family:var(--mono);font-size:13.5px;font-weight:500;color:var(--navy)}
+  .meta{margin-left:auto;font-size:12px;color:var(--dim2);font-family:var(--mono)}
+  .tag{font-size:10.5px;font-weight:700;letter-spacing:.4px;padding:2px 9px;border-radius:20px;
+       background:var(--kds-bg);color:var(--kds-fg)}
+  .tag.kcs{background:var(--kcs-bg);color:var(--kcs-fg)}
+  .tag.kpcs{background:var(--kpcs-bg);color:var(--kpcs-fg)}
+  .art{font-size:16.5px;font-weight:700;margin:12px 0 8px;color:var(--ink)}
+  .body{white-space:pre-wrap;font-size:15px;line-height:1.8;color:#243444}
+  mark{background:var(--mark);color:inherit;padding:0 3px;border-radius:4px;font-weight:500}
+  .ref{white-space:pre-wrap;font-size:14px;line-height:1.75;color:#3f4d5c;background:var(--ref-bg);
+       border-left:3px solid var(--navy);padding:13px 17px;margin-top:13px;border-radius:0 9px 9px 0}
+  .tag.kds{background:var(--kds-bg);color:var(--kds-fg)}
+  .note{background:#fff8e8;border:1px solid #f2e2b8;color:#7a5a12;
+        border-radius:12px;padding:13px 16px;font-size:13px;margin-top:14px}
+  .muted{color:var(--dim);font-size:14px}
+  .hidden{display:none}
+  /* 법전식 표제어 뷰 — 정의(전문) + 적용처(압축 행) */
+  .seclabel{font-size:13px;font-weight:700;color:var(--dim);margin:22px 2px 11px;display:flex;align-items:center;gap:9px}
+  .seclabel span{color:var(--navy)}
+  .seclabel em{font-style:normal;font-weight:400;font-size:12.5px;color:var(--dim2)}
+  .semrow{display:flex;align-items:center;gap:12px;margin-top:11px;flex-wrap:wrap}
+  .semtoggle{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink);cursor:pointer;user-select:none}
+  .semtoggle input{width:16px;height:16px;cursor:pointer}
+  .semhint{color:var(--dim2);font-weight:400}
+  .semstat{font-size:12.5px;color:var(--dim)}
+  .hit.def{border-left:3px solid var(--navy)}
+  .badge-def{font-size:10.5px;font-weight:700;letter-spacing:.3px;padding:2px 9px;border-radius:20px;background:var(--navy);color:#fff}
+  .flatnote{font-size:13px;color:var(--navy-deep);background:var(--navy-soft);border:1px solid #d3e3f0;border-radius:10px;padding:11px 15px;margin-bottom:4px}
+  .app{padding:0;overflow:hidden}
+  .appsum{padding:14px 19px;cursor:pointer;display:flex;flex-direction:column;gap:5px;list-style:none}
+  .appsum::-webkit-details-marker{display:none}      /* 기본 삼각형 마커 숨김(WebKit) */
+  .appsum:hover{background:var(--navy-soft)}
+  .appsum:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+  .apphead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .doctitle{color:var(--dim);font-size:14px}
+  .appart{font-size:15px;color:var(--ink);line-height:1.5}
+  .snip{color:var(--dim);font-weight:400;font-size:14px}
+  .chev{margin-left:auto;color:var(--dim2);font-size:11px;transition:transform .15s}
+  .app[open] .chev{transform:rotate(180deg)}
+  .appfull{padding:2px 19px 17px;border-top:1px solid var(--line2)}
+  .appfull .body{margin-top:12px}
+  .imgnote{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--navy);
+           background:var(--navy-soft);border:1px solid #d3e3f0;border-radius:7px;padding:4px 10px;
+           margin:6px 6px 0 0;font-weight:500;text-decoration:none}
+  .imgnote:hover{text-decoration:none;background:#dcebf6}
+  /* 표·수식 이미지 인라인 표시 (로드 실패 시 .err 로 캡션만 남김) */
+  .fig{margin:12px 0;max-width:100%}
+  .figa{display:inline-block;text-decoration:none;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;max-width:100%}
+  .figa:hover{border-color:var(--navy);text-decoration:none}
+  .figimg{display:block;max-width:100%;height:auto}
+  .figcap{display:block;font-size:12.5px;color:var(--navy);background:var(--navy-soft);padding:6px 11px;border-top:1px solid var(--line)}
+  .figcap em{font-style:normal;color:var(--dim2)}
+  .fig.err .figimg{display:none}
+  .fig.err .figcap{background:#fff8e8;color:#7a5a12;border-top:0}
+  .fig.err .figcap::after{content:" — 불러오지 못했습니다. 눌러서 원본 열기"}
+  .tablewrap{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:11px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);padding:10px 14px;text-align:left}
+  th{background:#f4f7fa;font-weight:700;color:var(--ink);white-space:nowrap}
+  td{color:#243444}
+  td.n{text-align:right;font-family:var(--mono)}
+  tr:last-child td{border-bottom:0}
+  th:last-child,td:last-child{border-right:0}
+  .pagefoot{text-align:center;font-size:12px;color:var(--dim2);padding:22px 24px 14px;line-height:1.7}
+  .field.grow{flex:1;min-width:240px}
+  @media (max-width:640px){
+    .appbar .wrap{flex-wrap:wrap}
+    .status{margin-left:0;order:3;flex-basis:100%;white-space:normal}
+    .semhint{display:none}
+    .srow{flex-direction:column;align-items:stretch}
+    .field.grow{min-width:0}
+    .btn{justify-content:center}
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="wrap">
+    <div class="logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 8c2.2 0 2.2 2 4.4 2s2.2-2 4.4-2 2.2 2 4.4 2 2.2-2 4.4-2"/>
+        <path d="M2 14c2.2 0 2.2 2 4.4 2s2.2-2 4.4-2 2.2 2 4.4 2 2.2-2 4.4-2"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <h1>항만 및 어항 설계기준</h1>
+      <div class="brandsub">KDS · KCS · KPCS 통합 조회</div>
+    </div>
+    <div class="status" id="hdrsub">데이터 로딩 중…</div>
+  </div>
+</header>
+<nav>
+  <div class="wrap">
+    <button class="on" data-tab="search">조문 검색</button>
+    <button data-tab="table">표 찾기</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ─────────────────────────── 조문 검색 ─────────────────────────── -->
+<section id="tab-search">
+  <div class="card search">
+    <div class="srow">
+      <div class="field grow">
+        <label>검색어 (본문 · 해설 · 조문 제목)</label>
+        <div class="inputwrap">
+          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></span>
+          <input type="text" id="q" placeholder="예: 마루높이, 월파, 접안에너지">
+        </div>
+      </div>
+      <div class="field">
+        <label>기준 구분</label>
+        <select id="fg"><option value="">전체</option><option>KDS</option><option>KCS</option><option>KPCS</option></select>
+      </div>
+      <div class="field">
+        <label>범위</label>
+        <select id="fs"><option value="all">본문+해설</option><option value="t">본문만(법적 효력)</option></select>
+      </div>
+      <button class="btn" id="go">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        검색
+      </button>
+    </div>
+    <div class="semrow">
+      <label class="semtoggle"><input type="checkbox" id="semopt"> 의미검색 <span class="semhint">— 구어체 질문도 이해(예: “접안에너지 어떻게 산정해”)</span></label>
+      <span class="semstat" id="semstat"></span>
+    </div>
+  </div>
+  <div class="stat" id="stat"></div>
+  <div class="results" id="res"><span class="muted">검색어를 입력하세요.</span></div>
+  <div class="results" id="semres"></div>
+</section>
+
+<!-- ─────────────────────────── 표 찾기 ─────────────────────────── -->
+<section id="tab-table" class="hidden">
+  <div class="card search">
+    <div class="srow">
+      <div class="field grow">
+        <label>검색어 (캡션 또는 셀 내용)</label>
+        <div class="inputwrap">
+          <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></span>
+          <input type="text" id="tq" placeholder="예: 주요치수, 조위관측소, 파장, 4.3-1">
+        </div>
+      </div>
+      <div class="field">
+        <label>기준 구분</label>
+        <select id="tg"><option value="">전체</option><option>KDS</option><option>KCS</option><option>KPCS</option></select>
+      </div>
+      <div class="field">
+        <label>표시 범위</label>
+        <select id="tk">
+          <option value="data">데이터 표만</option>
+          <option value="all">전부 (표지·안내문 포함)</option>
+        </select>
+      </div>
+      <button class="btn" id="tgo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+        검색
+      </button>
+    </div>
+  </div>
+  <div class="stat" id="tstat"></div>
+  <div class="results" id="tres"><span class="muted">검색어를 입력하세요.</span></div>
+</section>
+</main>
+
+<footer class="pagefoot">출처 · 항만기술기준 정보시스템(kpcs.portcals.go.kr) · 국가건설기준센터(kcsc.re.kr)</footer>
+
+<script src="data/kds.js"></script>
+<script src="data/tables.js"></script>
+<script>
+"use strict";
+const KDS = window.KDS_DATA, TBL = window.TABLE_DATA;
+
+/* ── 공통 ─────────────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+/* 속성값에도 그대로 넣을 수 있도록 따옴표까지 이스케이프한다.
+   따옴표를 빠뜨리면 `![](https://x/" onmouseover="…)` 같은 입력이 href 속성을 탈출한다. */
+const esc = s => String(s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* 이미지 링크로 허용할 URL 인지 검사한다. 표·수식 이미지는 모두 항만기술기준
+   정보시스템 한 곳(https)에서 온다. 그 오리진만 허용해, 데이터가 오염돼도
+   임의 호스트로 자동 요청이 나가지 않게 한다. 벗어나면 링크 대신 안내 문구로 떨어진다. */
+const IMG_ORIGIN = 'https://kpcs.portcals.go.kr';
+function safeURL(u) {
+  try {
+    return new URL(u).origin === IMG_ORIGIN ? new URL(u).href : null;
+  } catch { return null; }
+}
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['search', 'table'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+});
+
+/* 본문에 남은 이미지 링크는 표·수식이다. 앱에서는 안내 문구로 바꾼다.
+
+   순서가 중요하다. 이스케이프된 HTML 문자열을 나중에 정규식으로 다시 치환하면
+   검색어 '&' 가 '&amp;' 를 '<mark>&</mark>amp;' 로 쪼개고, URL 을 검색하면
+   href 속성 안에 <mark> 가 끼어든다. 그래서 원문 상태에서 먼저 조각으로 나눈 뒤
+   조각마다 이스케이프한다. */
+const IMG_RE = /!\[\]\((\S+?)\)/g;
+
+/* ── 검색어 정규화 ─────────────────────────────────────────────────
+   기준 문서는 같은 개념을 문서마다 다르게 띄어 쓴다. 본문 등장 횟수를 세어 보면
+   "마루높이" 142회에 "마루 높이" 0회, "소파블록" 55회에 "소파 블록" 14회,
+   "허용월파량" 3회에 "허용 월파량" 2회다. 종전처럼 친 글자를 그대로 대조하면
+   어느 쪽으로 쳐도 다른 표기의 조문을 통째로 놓쳤다.
+
+   그래서 양쪽에서 공백을 지우고 대조한다. 낱말을 여러 개 친 경우에는
+   ① 붙여 쓴 한 낱말일 가능성을 먼저 보고, ② 그렇게 찾은 것이 없을 때만
+   "낱말을 모두 포함"(AND) 으로 넓힌다. "마루 높이" 는 ①에서 끝나 "마루높이" 와
+   같은 결과를 내고, "월파 마루높이" 는 ①이 비어 ②로 넘어가 교집합으로 좁혀진다. */
+const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '');
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/* 적중 대상을 고른다. pick(목록, 질의, 술어만드는함수) → {hits, marks, widened}
+   술어는 정규화된 문자열을 받아 참·거짓을 돌려준다. */
+function pickHits(list, q, run) {
+  const glued = norm(q);
+  if (!glued) return { hits: [], marks: [], widened: false };
+  const byGlued = run(h => h.includes(glued));
+  const words = q.trim().split(/\s+/).map(norm).filter(Boolean);
+  if (byGlued.length || words.length <= 1) return { hits: byGlued, marks: [glued], widened: false };
+  return { hits: run(h => words.every(w => h.includes(w))), marks: words, widened: true };
+}
+
+/* 하이라이트용 정규식. 공백을 지우고 찾았으므로 원문에는 공백이 끼어 있을 수 있다
+   ("마루높이" 로 찾았는데 원문은 "마루 높이"). 글자 사이 공백을 허용해서 칠한다. */
+function markRe(marks) {
+  const parts = (marks || []).filter(Boolean)
+    .map(m => m.split('').map(reEsc).join('\\s*'));
+  return parts.length ? new RegExp(parts.join('|'), 'gi') : null;
+}
+
+function highlight(raw, re) {
+  if (!re) return esc(raw);
+  re.lastIndex = 0;
+  let out = '', last = 0, m;
+  while ((m = re.exec(raw)) !== null) {
+    out += esc(raw.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>';
+    last = m.index + m[0].length;
+    if (m[0].length === 0) re.lastIndex++;      // 빈 매치 무한루프 방지
+  }
+  return out + esc(raw.slice(last));
+}
+
+function renderBody(text, re) {
+  let n = 0, out = '', last = 0, m;
+  IMG_RE.lastIndex = 0;
+  while ((m = IMG_RE.exec(text)) !== null) {
+    out += highlight(text.slice(last, m.index), re);
+    const href = safeURL(m[1]);
+    n++;
+    out += href
+      ? `<figure class="fig"><a class="figa" href="${esc(href)}" target="_blank" rel="noopener noreferrer">`
+        + `<img class="figimg" src="${esc(href)}" alt="표·수식 이미지 ${n}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+        + `<span class="figcap">표·수식 이미지 ${n} <em>↗ 원본</em></span></a></figure>`
+      : `<span class="imgnote">［표·수식 이미지 ${n} — 링크 확인 불가］</span>`;
+    last = m.index + m[0].length;
+  }
+  return out + highlight(text.slice(last), re);
+}
+
+/* ── 조문 검색 ────────────────────────────────────────────────────── */
+/* 공백을 지운 사본(nh·nt·nr)을 색인에 미리 담아 둔다. 검색마다 조문 2588개를
+   다시 정규화하면 글자 칠 때마다 버벅인다. */
+const INDEX = [];
+KDS.docs.forEach(d => d.sections.forEach((s, secOrd) => INDEX.push({
+  _i: INDEX.length, secKey: d.code + '/' + secOrd, d, s, nh: norm(s.h), nt: norm(s.t), nr: norm(s.r),
+})));
+// 의미검색 Worker 결과(secKey="code/secOrd")를 조문으로 되돌리는 지도.
+const SECKEY2IDX = new Map(INDEX.map(it => [it.secKey, it]));
+
+/* 적중 지점 주변만 잘라 한 줄 미리보기를 만든다. 적중이 없으면 빈 문자열. */
+function snippet(raw, re) {
+  if (!raw || !re) return '';
+  re.lastIndex = 0;
+  const m = re.exec(raw);
+  if (!m) return '';
+  const s = Math.max(0, m.index - 40), e = Math.min(raw.length, m.index + m[0].length + 50);
+  return (s > 0 ? '…' : '') + highlight(raw.slice(s, e).replace(/\s+/g, ' '), re) + (e < raw.length ? '…' : '');
+}
+
+/* 조문 하나를 전문 카드로 렌더한다. def=true 면 "정의" 배지와 강조선을 붙인다. */
+function fullCard(h, re, scope, def) {
+  const gl = esc(h.d.gubun.toLowerCase());   // class 속성에 그대로 들어가므로 이스케이프한다
+  return `<div class="hit${def ? ' def' : ''}">
+    <div><span class="code">${esc(h.d.code)}</span> ${esc(h.d.title)}
+      <span class="tag ${gl}">${esc(h.d.gubun)}</span>${def ? '<span class="badge-def">제목 일치</span>' : ''}
+      <span class="meta">개정 ${esc(h.d.revised || '—')}</span></div>
+    <div class="art">${esc(h.s.no ? h.s.no + ' ' : '')}${esc(h.s.h)}</div>
+    ${h.s.t ? `<div class="body">${renderBody(h.s.t, re)}</div>` : ''}
+    ${h.s.r && scope === 'all' ? `<div class="ref">${renderBody(h.s.r, re)}</div>` : ''}
+  </div>`;
+}
+
+/* 적용처 조문을 압축 행 + 접힌 전문으로 렌더한다. 행을 누르면 전문이 펼쳐진다. */
+function appCard(h, re, scope) {
+  const gl = esc(h.d.gubun.toLowerCase());   // class 속성에 그대로 들어가므로 이스케이프한다
+  const snip = snippet(h.s.t, re) || (scope === 'all' ? snippet(h.s.r, re) : '');
+  // 네이티브 <details> 로 접고 편다 — 키보드·스크린리더 처리를 브라우저에 맡긴다.
+  return `<details class="hit app">
+    <summary class="appsum">
+      <div class="apphead"><span class="code">${esc(h.d.code)}</span> <span class="doctitle">${esc(h.d.title)}</span>
+        <span class="tag ${gl}">${esc(h.d.gubun)}</span><span class="chev">▾</span></div>
+      <div class="appart"><b>${esc(h.s.no ? h.s.no + ' ' : '')}${esc(h.s.h)}</b>${snip ? ` <span class="snip">${snip}</span>` : ''}</div>
+    </summary>
+    <div class="appfull">
+      ${h.s.t ? `<div class="body">${renderBody(h.s.t, re)}</div>` : ''}
+      ${h.s.r && scope === 'all' ? `<div class="ref">${renderBody(h.s.r, re)}</div>` : ''}
+    </div>
+  </details>`;
+}
+
+let searchSeq = 0;
+function search() {
+  const q = $('q').value.trim();
+  const g = $('fg').value, scope = $('fs').value;
+  const token = ++searchSeq; $('semres').innerHTML = '';   // 새 검색마다 의미검색 영역 초기화(경쟁 방지)
+  if (!q) { $('res').innerHTML = '<span class="muted">검색어를 입력하세요.</span>'; $('stat').textContent = ''; return; }
+
+  const { hits, marks, widened } = pickHits(INDEX, q, (ok) => {
+    const out = [];
+    for (const it of INDEX) {
+      if (g && it.d.gubun !== g) continue;
+      const inH = ok(it.nh);
+      const inT = ok(it.nt);
+      const inR = scope === 'all' && ok(it.nr);
+      if (!inH && !inT && !inR) continue;
+      // 제목 적중(정의 후보)을 본문·해설 적중보다 위로 올린다.
+      out.push({ ...it, inH, inT, inR, score: (inH ? 2 : 0) + (inT ? 1 : 0) });
+    }
+    return out;
+  });
+  // BM25(형태소 정밀 순위)가 준비됐으면 같은 후보를 관련도로 재정렬한다.
+  // 후보 집합·제목/본문 분류·건수는 그대로 두고, 같은 층 안의 순서만 바꾼다.
+  // 준비 전이거나 로드 실패(file:// 등)면 종전 정렬로 폴백한다.
+  const bm = (window.KDS_BM25 && window.KDS_BM25.ready) ? window.KDS_BM25.rank(q) : null;
+  if (bm) for (const h of hits) h._bm = bm.get(h._i) || 0;
+  hits.sort((a, b) => b.score - a.score || (bm ? (b._bm - a._bm) : 0) || a.d.code.localeCompare(b.d.code));
+  const re = markRe(marks);
+
+  // 제목이 걸린 조문을 "정의(본래 의미)", 나머지를 "적용처(용례)"로 가른다.
+  const defs = hits.filter(h => h.inH);
+  const apps = hits.filter(h => !h.inH);
+  // 정의를 먼저 채우고 남는 만큼 적용처를 보여준다. 두 층을 합쳐 200건이 전역 상한이다.
+  const LIMIT = 200;
+  const defShown = defs.slice(0, LIMIT);
+  const appShown = apps.slice(0, Math.max(0, LIMIT - defShown.length));
+  const capped = hits.length > LIMIT;   // 어느 층이든 잘렸으면 참
+
+  $('stat').innerHTML = `조문 <b>${hits.length}</b>건 적중 (전체 ${INDEX.length}개 조문 · 문서 ${KDS.docs.length}건)`
+    + (defs.length ? ` — 제목 일치 ${defs.length} · 본문·해설 ${apps.length}` : '')
+    + (widened ? ` — 붙여 쓴 “${esc(marks.join(''))}” 로는 없어서 낱말 ${marks.length}개를 모두 담은 조문으로 넓혔습니다` : '')
+    + (capped ? ` — 앞 ${LIMIT}건만 표시` : '');
+
+  const lexKeys = new Set(hits.map(h => h.secKey));
+  if (!hits.length) {
+    // 어휘 적중이 0이라도 관련 조문(형태소/의미)이 채워지는 경우가 많다. "없음"만 크게 뜨면
+    // 바로 아래 관련 조문과 모순돼 보이므로, 관련 조문이 뜰 상황이면 그리로 안내한다.
+    const willRelate = window.KDS_BM25 && window.KDS_BM25.ready && !CODEISH.test(q);
+    $('res').innerHTML = willRelate
+      ? '<span class="muted">정확히 일치하는 조문은 없습니다 — 아래 <b>관련 조문</b>을 참고하세요.</span>'
+      : '<span class="muted">일치하는 조문이 없습니다.</span>';
+    augmentRelated(q, scope, lexKeys, token);   // 어휘 적중이 없을 때가 의미검색이 가장 값진 경우
+    return;
+  }
+
+  if (defs.length) {
+    // 정의는 전문으로 펼치고, 적용처는 압축 행으로 접어 둔다.
+    let html = `<div class="seclabel">제목 일치 조문 <span>${defs.length}건</span></div>`
+      + defShown.map(h => fullCard(h, re, scope, true)).join('');
+    if (appShown.length) {
+      html += `<div class="seclabel">본문·해설 일치 조문 <span>${apps.length}건</span> <em>— 검색어가 본문 또는 해설에 나타난 조문입니다 · 조문을 누르면 전문이 펼쳐집니다</em></div>`
+        + appShown.map(h => appCard(h, re, scope)).join('');
+    }
+    $('res').innerHTML = html;
+  } else {
+    // 제목이 걸린 정의 조문이 없다 — 전체를 평면 목록으로 보여준다.
+    $('res').innerHTML = '<div class="flatnote">제목이 일치하는 조문이 없어 전체 목록을 보여줍니다.</div>'
+      + hits.slice(0, LIMIT).map(h => fullCard(h, re, scope, false)).join('');
+  }
+  augmentRelated(q, scope, lexKeys, token);
+}
+
+/* ── 관련 조문 보강 (형태소 BM25 검색기 + 의미검색) ───────────────────
+   어휘(substring) 검색은 구어체·다어절 질의를 놓친다("접안에너지 어떻게 산정해"→0건).
+   그래서 BM25(형태소)를 후보 *생성기*로 써서, 어휘 결과(#res)에 없는 조문을 관련도(RRF)
+   순으로 별도 영역(#semres)에 덧붙인다. 의미검색 토글이 켜져 있으면 그 후보도 함께 융합한다.
+   #res(어휘 결과·건수)는 건드리지 않는다.
+   조항번호·문서코드 질의는 완전일치(어휘)가 정답이라 보강을 건너뛴다("4.3.4.3 회절", "제4.4.1조", "KDS ..."). */
+const CODEISH = /\d+\s*\.\s*\d+|제\s*\d|\b(KDS|KCS|KPCS)\b/i;
+async function augmentRelated(q, scope, lexKeys, token) {
+  const box = $('semres');
+  const g = $('fg').value;
+  const qWords = q.trim().split(/\s+/).map(norm).filter(w => w.length >= 2);   // 본문만 누출 방지용
+  const cand = new Map();                                // secKey → {it, rrf, srcs:Set}
+  const add = (it, rank, src) => {
+    if (!it || lexKeys.has(it.secKey)) return;
+    if (g && it.d.gubun !== g) return;                   // gubun 필터
+    // 본문만(법적 효력): 본문(t)이 질의어를 담은 조문만. BM25 는 h+t+r 통합색인이라
+    // 해설(r)로만 걸린 조문이 섞일 수 있어, 본문 관련성을 확인해 누출을 막는다.
+    if (scope !== 'all' && (!it.s.t || !qWords.some(w => it.nt.includes(w)))) return;
+    const cur = cand.get(it.secKey) || { it, rrf: 0, srcs: new Set() };
+    cur.rrf += 1 / (60 + rank); cur.srcs.add(src); cand.set(it.secKey, cur);
+  };
+  // BM25(형태소) 검색기 후보 — 항상(준비됐으면).
+  const bm = window.KDS_BM25;
+  if (bm && bm.ready) {
+    const ranked = [...bm.rank(q).entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
+    ranked.forEach(([i], r) => add(INDEX[i], r, 'bm'));
+  }
+  // 의미검색 후보 — 토글 켜짐+준비됨. 조항번호·코드 질의는 의미검색이 약해 건너뛴다(BM25 는 그대로 보강).
+  const semOn = $('semopt').checked && window.KDS_SEM && window.KDS_SEM.ready && !CODEISH.test(q);
+  if (semOn) {
+    let sres; try { sres = await window.KDS_SEM.rank(q, scope); } catch { sres = []; }
+    if (token !== searchSeq) return;                     // 늦게 온 응답이 새 검색을 덮지 않게
+    sres.slice(0, 30).forEach((r, i) => add(SECKEY2IDX.get(r.secKey), i, 'sem'));
+  }
+  if (token !== searchSeq) return;
+  const extra = [...cand.values()].sort((a, b) => b.rrf - a.rrf).slice(0, 12).map(c => c.it);
+  if (!extra.length) { box.innerHTML = ''; return; }
+  box.innerHTML =
+    `<div class="seclabel sem">관련 조문 <span>${extra.length}건</span> <em>— 검색어가 그대로 없어도 형태소${semOn ? '·의미' : ''} 검색으로 찾은 조문입니다</em></div>`
+    + extra.map(h => appCard(h, null, scope)).join('');
+}
+$('go').onclick = search;
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+
+// 의미검색 토글 — 켜면 e5 모델을 요청 시 로드하고, 준비되면 현재 검색에 의미상 관련 조문을 덧붙인다.
+$('semopt').addEventListener('change', async () => {
+  // 어느 방향이든 진행 중이던 의미검색 응답을 무효화한다(토큰 증가).
+  if (!$('semopt').checked) {
+    $('semstat').textContent = ''; ++searchSeq;
+    if ($('q').value.trim()) search(); else $('semres').innerHTML = '';   // 재검색으로 BM25-only 관련조문 갱신
+    return;
+  }
+  const sem = window.KDS_SEM;
+  if (!sem) { $('semstat').textContent = '의미검색을 쓸 수 없습니다.'; $('semopt').checked = false; return; }
+  if (sem.ready) { $('semstat').textContent = '의미검색 켜짐'; if ($('q').value.trim()) search(); return; }
+  $('semstat').textContent = '의미검색 준비 중… (최초 1회 모델 내려받기, 잠시 걸립니다)';
+  const st = await sem.enable();
+  if (st.ready) { $('semstat').textContent = '의미검색 켜짐'; if ($('q').value.trim()) search(); }
+  else {
+    $('semopt').checked = false;
+    $('semstat').textContent = st.demoted
+      ? '이 브라우저에서 정확도 보증이 안 돼 의미검색을 끕니다(어휘 검색만).'
+      : '의미검색 로드 실패 — 어휘 검색만 사용합니다.';
+  }
+});
+// BM25 색인은 비동기 로드다. 로드 전에 검색했다면 관련 조문이 비어 있으므로,
+// 준비되는 즉시 현재 질의를 다시 돌려 관련 조문을 채운다.
+document.addEventListener('kds-bm25-ready', () => { if ($('q').value.trim()) search(); });
+// 적용처 접기/펴기는 네이티브 <details> 가 처리하므로 별도 클릭 리스너가 없다.
+// 표·수식 이미지 로드 실패 시 캡션만 남기고 폴백한다.
+// error 이벤트는 버블하지 않으므로 문서에 capture 단계로 한 번만 건다.
+document.addEventListener('error', e => {
+  const t = e.target;
+  if (t && t.tagName === 'IMG' && t.classList.contains('figimg')) {
+    const fig = t.closest('.fig'); if (fig) fig.classList.add('err');
+  }
+}, true);
+
+/* ── 표 찾기 ──────────────────────────────────────────────────────── */
+/* 셀 전체를 이어 붙인 문자열을 미리 만들어 두면 검색이 훨씬 빠르다. */
+const TINDEX = [];
+TBL.docs.forEach(d => d.tables.forEach((t, i) => TINDEX.push({
+  d, t, i,
+  hay: (t.caption + '\x00' + t.grid.map(r => r.join(' ')).join(' ')).toLowerCase(),
+  // 공백을 지운 사본. 널 구분자는 \s 가 아니므로 그대로 남아 필드 경계를 지킨다.
+  nhay: norm(t.caption + '\x00' + t.grid.map(r => r.join(' ')).join(' ')),
+  ncap: norm(t.caption),
+})));
+
+function gridHTML(t, marks) {
+  const ms = (marks || []).filter(Boolean);
+  const cell = (c, tag) => {
+    const h = norm(c);
+    const hit = ms.length > 0 && ms.some(m => h.includes(m));
+    const num = /^[\d,.\-~±%()\s]+$/.test(c) && c.trim();
+    return `<${tag}${num ? ' class="n"' : ''}${hit ? ' style="background:#ffe6a1"' : ''}>`
+      + esc(c).replace(/\n/g, '<br>') + `</${tag}>`;
+  };
+  const rows = t.grid.map((r, ri) =>
+    '<tr>' + r.map(c => cell(c, ri === 0 ? 'th' : 'td')).join('') + '</tr>').join('');
+  return `<div class="tablewrap"><table>${rows}</table></div>`;
+}
+
+function searchTables() {
+  const q = $('tq').value.trim(), g = $('tg').value, kind = $('tk').value;
+  if (!q) { $('tres').innerHTML = '<span class="muted">검색어를 입력하세요.</span>'; $('tstat').textContent = ''; return; }
+
+  const { hits, marks, widened } = pickHits(TINDEX, q, (ok) => TINDEX.filter(x =>
+    (!g || x.d.gubun === g) && (kind === 'all' || x.t.data) && ok(x.nhay)));
+  // 캡션에 걸린 표를 먼저, 그다음 수치가 많은 표 순으로 보여준다.
+  const inCap = (x) => marks.some(m => x.ncap.includes(m)) ? 1 : 0;
+  hits.sort((a, b) => inCap(b) - inCap(a) || b.t.numeric - a.t.numeric);
+
+  const shown = hits.slice(0, 40);
+  const re = markRe(marks);
+  $('tstat').innerHTML = `표 <b>${hits.length}</b>개 적중`
+    + ` (검색 대상 ${kind === 'all' ? TINDEX.length : TINDEX.filter(x => x.t.data).length}개)`
+    + (widened ? ` — 붙여 쓴 “${esc(marks.join(''))}” 로는 없어서 낱말 ${marks.length}개를 모두 담은 표로 넓혔습니다` : '')
+    + (hits.length > 40 ? ' — 앞 40개만 표시' : '');
+
+  $('tres').innerHTML = shown.length ? shown.map(x => `
+    <div class="hit">
+      <div><span class="code">${esc(x.d.code)}</span> ${esc(x.d.title)}
+        <span class="tag ${esc(x.d.gubun.toLowerCase())}">${esc(x.d.gubun)}</span>
+        <span class="meta">개정 ${esc(x.d.revised || '—')} · ${x.t.rows}×${x.t.cols} · 수치 ${x.t.numeric}칸</span></div>
+      ${x.t.caption ? `<div class="art">${renderBody(x.t.caption, re)}</div>`
+                    : `<div class="art muted">표 #${x.i + 1} (캡션 없음)</div>`}
+      ${gridHTML(x.t, marks)}
+    </div>`).join('') : '<span class="muted">일치하는 표가 없습니다.</span>';
+}
+$('tgo').onclick = searchTables;
+$('tq').addEventListener('keydown', e => { if (e.key === 'Enter') searchTables(); });
+/* ── 초기화 ───────────────────────────────────────────────────────── */
+$('hdrsub').textContent =
+  `기준 ${KDS.docs.length} · 조문 ${INDEX.length.toLocaleString()} · `
+  + `표 ${TINDEX.filter(x => x.t.data).length.toLocaleString()} · 수집 ${KDS.built.slice(0, 10)}`;
+</script>
+
+<!-- 형태소 BM25(정밀 순위) — 비동기 로드. 실패하면 window.KDS_BM25 를 두지 않아
+     검색은 종전 substring 정렬로 자연히 폴백한다. HTTP 로 서빙될 때만 동작한다
+     (garu-ko 가 WASM·모델을 fetch 하므로 file:// 에서는 로드되지 않는다). -->
+<script type="module">
+try {
+  // 색인은 빌드 때 Node 에서 만들어 kds_bm25.json 으로 배포한다(브라우저 실시간 색인은 ~31초).
+  // 브라우저는 즉시 loadJSON 하고, garu 는 질의 토큰화에만 쓴다. 색인·질의 토큰은
+  // 같은 garu WASM·모델이라 일치한다. 색인의 문서 id 는 classic INDEX 의 _i 와 같은 순회 순서다.
+  const [{ Garu }, MiniSearchMod, bm25res] = await Promise.all([
+    import('./vendor/garu-ko/dist/browser.js'),
+    import('./vendor/minisearch/minisearch.js'),
+    fetch('./data/kds_bm25.json'),
+  ]);
+  const MiniSearch = MiniSearchMod.default || MiniSearchMod.MiniSearch || MiniSearchMod;
+  const garu = await Garu.load();
+  const tokenize = (t) => { try { return garu.tokenize(String(t || '')); } catch { return String(t || '').split(/\s+/); } };
+  const bm25 = await bm25res.json();
+  const secCount = window.KDS_DATA.docs.reduce((n, d) => n + d.sections.length, 0);
+  if (bm25.schema !== 'kds-bm25 v1' || bm25.count !== secCount)
+    throw new Error(`BM25 색인 불일치(재빌드 필요): schema=${bm25.schema}, count=${bm25.count} vs ${secCount}`);
+  const mini = MiniSearch.loadJSON(JSON.stringify(bm25.index), { fields: bm25.fields, tokenize, processTerm: (t) => t.toLowerCase() });
+
+  window.KDS_BM25 = {
+    ready: true,
+    rank(q) {
+      const m = new Map();
+      for (const r of mini.search(String(q || ''), { combineWith: 'OR', prefix: false, fuzzy: false }))
+        m.set(r.id, r.score);
+      return m;
+    },
+  };
+  document.dispatchEvent(new CustomEvent('kds-bm25-ready'));
+} catch (e) {
+  console.warn('BM25 미로드 — substring 정렬로 폴백:', e && e.message);
+}
+</script>
+
+<!-- 의미검색 Worker 관리 (P3) — 요청 시 로드(lazy). e5-small(~140MB)을 페이지 로드마다
+     받지 않는다. enable() 호출 시에만 Worker 를 띄워 모델을 로드하고 파서티 probe 로
+     강등 여부를 판정한다. 로드 실패·강등이면 ready=false 로 남아 검색은 BM25/substring 만 쓴다.
+     (실제 UI 토글·융합은 P4.) -->
+<script type="module">
+window.KDS_SEM = (() => {
+  let worker = null;
+  const state = { ready: false, demoted: false, loading: false, minCosine: null, error: null };
+  let seq = 0; const pending = new Map();
+  const call = (type, payload) => new Promise((res, rej) => {
+    const id = ++seq; pending.set(id, { res, rej }); worker.postMessage({ type, id, payload });
+  });
+  function ensureWorker() {
+    if (worker) return;
+    worker = new Worker('./search_worker.js', { type: 'module' });
+    worker.onmessage = (e) => {
+      const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id);
+      e.data.ok ? p.res(e.data) : p.rej(new Error(e.data.error));
+    };
+    worker.onerror = (e) => {
+      state.loading = false; state.error = e.message || 'worker error';
+      for (const [, p] of pending) p.rej(new Error(state.error));   // 대기 중 요청을 모두 거절
+      pending.clear();
+    };
+  }
+  return {
+    get state() { return { ...state }; },
+    get ready() { return state.ready; },
+    async enable() {
+      if (state.ready || state.loading) return { ...state };
+      state.loading = true; state.error = null;
+      try {
+        ensureWorker();
+        const r = await call('init', { base: './data/' });
+        state.ready = !r.demoted; state.demoted = !!r.demoted; state.minCosine = r.minCosine; state.loading = false;
+        document.dispatchEvent(new CustomEvent('kds-sem-ready', { detail: { ...state } }));
+      } catch (e) { state.loading = false; state.error = String(e && e.message || e); }
+      return { ...state };
+    },
+    async rank(q, scope) {
+      if (!state.ready) return [];
+      try { return (await call('rank', { q, scope, topSec: 50 })).results || []; } catch { return []; }
+    },
+  };
+})();
+</script>
+</body>
+</html>

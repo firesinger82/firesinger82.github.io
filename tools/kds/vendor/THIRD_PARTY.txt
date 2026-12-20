@@ -1,0 +1,10 @@
+이 폴더의 외부 라이브러리 (원본 구조 그대로 복사, 수정 없음)
+
+- garu-ko 0.9.16 — MIT License — npm: garu-ko@0.9.16 — https://github.com/ongjin/garu
+  한국어 형태소 토크나이저 (BM25 검색 질의 토큰화)
+- minisearch 7.2.0 — MIT License — npm: minisearch@7.2.0
+  브라우저 전문 검색 (BM25 계열)
+
+의미검색(선택 기능)을 켤 때만 아래를 외부에서 내려받는다.
+- @huggingface/transformers 3.7.6 (jsDelivr CDN)
+- Xenova/multilingual-e5-small, q8 (Hugging Face)

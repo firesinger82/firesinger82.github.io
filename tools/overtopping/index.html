@@ -1,0 +1,2773 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KDS 방파제 설계 도구</title>
+<!-- Chart.js 4.4.7 — 같은 폴더의 로컬 사본만 쓴다(외부 CDN 없음).
+     로드에 실패하면 drawCharts() 가 그래프 자리에 안내를 띄우고 계산·표는 그대로 낸다. -->
+<script src="chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Pretendard', -apple-system, 'Noto Sans KR', sans-serif; background: #f0f2f5; color: #1a1a2e; line-height: 1.6; }
+  .header { background: linear-gradient(135deg, #0f3460, #16213e); color: white; padding: 20px 30px; }
+  .header h1 { font-size: 1.5em; font-weight: 700; }
+  .header p { font-size: 0.85em; opacity: 0.8; margin-top: 4px; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+  .panel { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; }
+  .panel-title { background: #e8edf3; padding: 12px 16px; font-weight: 700; font-size: 0.95em; border-bottom: 1px solid #d0d7e2; display: flex; align-items: center; gap: 8px; }
+  .panel-title .icon { font-size: 1.1em; }
+  .panel-body { padding: 16px; }
+  .input-group { margin-bottom: 12px; }
+  .input-group label { display: block; font-size: 0.8em; font-weight: 600; color: #555; margin-bottom: 4px; }
+  .input-group input, .input-group select { width: 100%; padding: 8px 10px; border: 1px solid #d0d7e2; border-radius: 6px; font-size: 0.9em; transition: border 0.2s; }
+  .input-group input:focus, .input-group select:focus { outline: none; border-color: #0f3460; box-shadow: 0 0 0 2px rgba(15,52,96,0.15); }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .input-row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; }
+  .section-divider { border: none; border-top: 1px solid #e8edf3; margin: 14px 0; }
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 0.9em; font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; }
+  .btn-primary { background: #0f3460; color: white; }
+  .btn-primary:hover { background: #16213e; transform: translateY(-1px); }
+  .results { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .result-card { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; }
+  .result-card .panel-title { font-size: 0.85em; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+  th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid #f0f2f5; }
+  th { background: #f8f9fb; font-weight: 600; color: #555; }
+  td.val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  tr.highlight { background: #e8f4fd; }
+  tr.highlight td { font-weight: 700; color: #0f3460; }
+  .ok { color: #27ae60; font-weight: 700; }
+  .ng { color: #e74c3c; font-weight: 700; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75em; font-weight: 600; }
+  .tag-blue { background: #dbeafe; color: #1e40af; }
+  .tag-green { background: #d1fae5; color: #065f46; }
+  .tag-red { background: #fee2e2; color: #991b1b; }
+  .tag-gray { background: #f3f4f6; color: #374151; }
+  .full-width { grid-column: 1 / -1; }
+  .hero-card { background: linear-gradient(135deg, #0f3460, #1a5276); border-radius: 12px; padding: 24px; color: white; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; align-items: center; }
+  .hero-main { grid-column: 1 / 3; }
+  .hero-main .hero-label { font-size: 0.85em; opacity: 0.7; margin-bottom: 4px; }
+  .hero-main .hero-value { font-size: 2.8em; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .hero-main .hero-unit { font-size: 1em; font-weight: 400; opacity: 0.6; margin-left: 4px; }
+  .hero-breakdown { background: rgba(255,255,255,0.1); border-radius: 8px; padding: 12px 14px; }
+  .hero-breakdown .hb-title { font-size: 0.7em; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .hero-breakdown .hb-row { display: flex; justify-content: space-between; font-size: 0.85em; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .hero-breakdown .hb-row:last-child { border: none; }
+  .hero-breakdown .hb-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .hero-sub { font-size: 0.75em; opacity: 0.5; margin-top: 6px; }
+  /* 그리드 칸이 안쪽 넓은 표(심해설계파 16방위 등) 때문에 화면 밖으로 늘어나지 않게 한다 — 표는 자체 가로 스크롤 */
+  .container > *, .input-row > *, .results > * { min-width: 0; }
+  .result-card .panel-body { overflow-x: auto; }
+  @media (max-width: 640px) {
+    .results div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns: minmax(0, 1fr) !important; }
+    .container { padding: 12px; }
+  }
+  @media (max-width: 900px) { .container { grid-template-columns: 1fr; } .results { grid-template-columns: 1fr; } .hero-card { grid-template-columns: 1fr; } .hero-main { grid-column: 1; } }
+
+  /* 설계 근거 패널 */
+  .ref-section { border: 1px solid #e0e4ea; border-radius: 8px; margin-bottom: 6px; overflow: hidden; transition: box-shadow 0.2s; }
+  .ref-section:hover { box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+  .ref-section.highlight-ref { box-shadow: 0 0 0 2px #0f3460, 0 2px 8px rgba(15,52,96,0.15); }
+  .ref-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #f8f9fb; cursor: pointer; font-size: 0.85em; font-weight: 600; color: #1a1a2e; transition: background 0.2s; user-select: none; }
+  .ref-header:hover { background: #e8edf3; }
+  .ref-arrow { transition: transform 0.25s; font-size: 0.7em; color: #888; }
+  .ref-header.open .ref-arrow { transform: rotate(90deg); }
+  .ref-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s ease; font-size: 0.82em; line-height: 1.7; }
+  .ref-content.show { max-height: 800px; padding: 12px 14px; border-top: 1px solid #e8edf3; }
+  .ref-badge { display: inline-block; background: #0f3460; color: white; padding: 1px 7px; border-radius: 4px; font-size: 0.78em; font-weight: 600; margin-right: 4px; letter-spacing: 0.3px; }
+  .ref-badge-page { background: #c0392b; }
+  .ref-badge-ext { background: #7f8c8d; }
+  .ref-formula-box { background: #f0f4ff; border: 1px solid #c8d6f0; border-radius: 6px; padding: 10px 14px; margin: 8px 0; font-family: 'Courier New', monospace; font-size: 0.95em; line-height: 1.8; white-space: pre-wrap; }
+  .ref-keypoints { margin: 8px 0 0 0; padding: 0; list-style: none; }
+  .ref-keypoints li { padding: 4px 0; border-bottom: 1px solid #f0f2f5; position: relative; padding-left: 14px; }
+  .ref-keypoints li:last-child { border: none; }
+  .ref-keypoints li::before { content: ''; position: absolute; left: 0; top: 11px; width: 6px; height: 6px; background: #0f3460; border-radius: 50%; }
+  .tag-clickable { cursor: pointer; transition: all 0.2s; }
+  .tag-clickable:hover { opacity: 0.8; transform: scale(1.05); box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+  .ref-sub { font-size: 0.8em; color: #888; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>KDS 64 방파제 설계 도구</h1>
+  <p>KDS 64 10 10 설계조건 + KDS 64 45 20 방파제</p>
+</div>
+
+<div class="container">
+  <!-- 입력 패널 -->
+  <div>
+    <div class="panel" style="margin-bottom:16px;">
+      <div class="panel-title"><span class="icon">~</span> 조위 조건</div>
+      <div class="panel-body">
+        <div class="input-group"><label>조위관측소 (KHOA 공표값)</label>
+          <select id="tide_station" onchange="loadStation()">
+            <option value="custom">직접 입력</option>
+            <option value="busan">부산</option>
+            <option value="incheon">인천</option>
+            <option value="jeju">제주</option>
+            <option value="mokpo">목포</option>
+            <option value="yeosu">여수</option>
+            <option value="ulsan">울산</option>
+            <option value="pohang">포항</option>
+          </select>
+        </div>
+        <div class="input-group"><label>약최고고조위 AHHW (DL+ m)</label><input type="number" id="AHHW" value="1.298" step="0.001"></div>
+        <div style="font-size:0.72em;color:#888;margin-top:-8px;margin-bottom:8px;">출처: 국립해양조사원 조위관측소 기준면 자료</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px;">
+      <div class="panel-title"><span class="icon">^</span> 폭풍해일 + 해수면상승</div>
+      <div class="panel-body">
+        <div class="input-row">
+          <div class="input-group"><label>폭풍해일편차 (m)</label><input type="number" id="storm_surge" value="0.86" step="0.01"></div>
+          <div class="input-group"><label>내구연수 (년)</label><input type="number" id="design_life" value="50" step="5"></div>
+        </div>
+        <div class="input-group"><label>해수면상승 시나리오</label>
+          <select id="slr_scenario">
+            <option value="0">미적용</option>
+            <option value="2.8">RCP2.6 (2.8 mm/yr)</option>
+            <option value="3.6">RCP4.5 (3.6 mm/yr)</option>
+            <option value="5.0">RCP8.5 (5.0 mm/yr)</option>
+            <option value="3.0">SSP1-2.6 (3.0 mm/yr)</option>
+            <option value="4.4" selected>SSP2-4.5 (4.4 mm/yr)</option>
+            <option value="7.2">SSP5-8.5 (7.2 mm/yr)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px;">
+      <div class="panel-title"><span class="icon">~</span> 파랑 및 수심</div>
+      <div class="panel-body">
+        <div class="input-row">
+          <div class="input-group"><label>해저면 심도 DL- (m)</label><input type="number" id="seabed" value="18.0" step="0.5"></div>
+          <div class="input-group"><label>심해 설계파고 Ho (m)</label><input type="number" id="Ho" value="5.3" step="0.1"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1 1 100%;">
+            <label>환산심해파고 H<sub>0</sub>&prime; (m) — Li(2023)·노모그램 입력값</label>
+            <input type="number" id="Ho_prime" value="" step="0.1" placeholder="비우면 Ho 를 그대로 씁니다 (ks·kr = 1)">
+            <div id="ho_prime_note" style="font-size:0.78em;color:#666;margin-top:5px;line-height:1.55;">
+              Li(2023) Table 2 는 H<sub>0</sub>&prime; = k<sub>s</sub>&middot;k<sub>r</sub>&middot;H<sub>0</sub>
+              (k<sub>s</sub>=회절, k<sub>r</sub>=굴절 계수)를 요구합니다. 굴절·회절이 뚜렷한
+              지점에서 비워 두면 월파량이 크게 어긋납니다.
+            </div>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group"><label>설계파 주기 (s)</label><input type="number" id="T13" value="9.4" step="0.1"></div>
+          <div class="input-group"><label>마운드 높이 (m)</label><input type="number" id="hb_mound" value="5.0" step="0.5"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1 1 100%;">
+            <label>위 주기의 정의 (심해 설계파 제원)</label>
+            <select id="period_kind">
+              <option value="T13" selected>T1/3 유의파주기 (KDS 심해설계파 제원)</option>
+              <option value="Tp">Tp 첨두주기</option>
+            </select>
+            <div id="period_note" style="font-size:0.78em;color:#666;margin-top:5px;line-height:1.55;"></div>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1 1 100%;">
+            <details id="wave_helper">
+              <summary style="cursor:pointer;font-weight:600;font-size:0.82em;color:#0f3460;">
+                심해설계파 조회 — 위치로 H<sub>o</sub>·T<sub>1/3</sub> 채우기 (입력 도우미)</summary>
+              <div style="margin-top:8px;">
+                <div id="w_note" style="font-size:0.74em;color:#888;line-height:1.5;margin-bottom:8px;"></div>
+                <div class="input-row">
+                  <div class="input-group"><label>위도 (°N)</label>
+                    <input type="number" id="w_lat" step="0.01" value="34.75"></div>
+                  <div class="input-group"><label>경도 (°E)</label>
+                    <input type="number" id="w_lon" step="0.01" value="128.40"></div>
+                  <div class="input-group"><label>재현빈도</label><select id="w_rp"></select></div>
+                  <div class="input-group" style="display:flex;align-items:flex-end;">
+                    <button type="button" id="w_find"
+                      style="width:100%;padding:8px 10px;border:1px solid #0f3460;background:#0f3460;color:#fff;border-radius:6px;font-size:0.85em;cursor:pointer;">조회</button></div>
+                </div>
+                <div id="w_res" style="font-size:0.8em;"><span style="color:#888;">위경도를 넣고 조회하세요.</span></div>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1 1 100%;">
+            <label>구조물 전면 T<sub>m-1,0</sub> (s) — EurOtop 전용, 알 때만 입력</label>
+            <input type="number" id="Tm10_toe" value="" step="0.1"
+                   placeholder="비우면 심해 T1/3 에서 환산합니다 (×0.973993)">
+            <div id="tm10_toe_note" style="font-size:0.78em;color:#666;margin-top:5px;line-height:1.55;"></div>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1 1 100%;">
+            <label>해저경사 1 : N — Li(2023) 계수 선택용</label>
+            <input type="number" id="seabed_slope" value="40" step="1" min="1">
+            <div id="seabed_note" style="font-size:0.78em;color:#666;margin-top:5px;line-height:1.55;"></div>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1 1 100%;">
+            <label>사석 피복 조도계수 &gamma;<sub>f</sub> — EurOtop Table 6.2</label>
+            <select id="gf_rock">
+              <option value="0.60">사석 1층 · 불투수 코어 — 0.60</option>
+              <option value="0.45">사석 1층 · 투수 코어 — 0.45</option>
+              <option value="0.55" selected>사석 2층 · 불투수 코어 — 0.55</option>
+              <option value="0.40">사석 2층 · 투수 코어 — 0.40</option>
+            </select>
+            <div id="gf_note" style="font-size:0.78em;color:#666;margin-top:5px;line-height:1.55;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px;">
+      <div class="panel-title"><span class="icon">#</span> 구조 조건</div>
+      <div class="panel-body">
+        <div class="input-row">
+          <div class="input-group"><label>경사 (V:H)</label>
+            <select id="slope">
+              <option value="1:1.5">1:1.5</option>
+              <option value="1:2">1:2</option>
+              <option value="2:3" selected>2:3</option>
+              <option value="1:3">1:3</option>
+              <option value="1:4">1:4</option>
+            </select>
+          </div>
+          <div class="input-group"><label>허용 월파량 (l/s/m)</label><input type="number" id="q_allow" value="20" step="any"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1 1 100%;">
+            <label>허용 월파량 기준값 선택 (KDS 64 10 10 §4.3.6.2 참고표)</label>
+            <select id="q_allow_preset">
+              <option value="">직접 입력</option>
+              <optgroup label="참고 표 (4.3-9) 배후지의 중요도를 고려한 허용월파량">
+                <option value="10">배후에 민가·공공시설 밀집, 중대한 재해 예상 — 0.01 정도 m³/m·s</option>
+                <option value="20">기타 중요한 지역 — 0.02 정도 m³/m·s</option>
+                <option value="20|기타 지역 0.02~0.06 m³/m·s 중 하한값을 넣었습니다. 상한은 60 l/s/m 입니다.">기타 지역 — 0.02~0.06 m³/m·s</option>
+              </optgroup>
+              <optgroup label="참고 표 (4.3-10) 배후토지 이용상황에서 본 허용월파량">
+                <option value="0.03">보행 — 위험 없음 (3×10⁻⁵ m³/m·s)</option>
+                <option value="0.001">자동차 — 고속통행 가능 (1×10⁻⁶ m³/m·s)</option>
+                <option value="0.02">자동차 — 운전 가능 (2×10⁻⁵ m³/m·s)</option>
+                <option value="0.07">가옥 — 위험 없음 (7×10⁻⁵ m³/m·s)</option>
+              </optgroup>
+              <optgroup label="참고 표 (4.3-11) 피재한계의 월파유량 [Goda 1970]">
+                <option value="200">호안 — 배후포장 있음 (0.2 m³/m·s)</option>
+                <option value="50">호안 — 배후포장 없음 (0.05 m³/m·s)</option>
+                <option value="50|제방 3면이 콘크리트인 경우입니다.">제방 — 3면이 콘크리트 (0.05 m³/m·s)</option>
+                <option value="20|제방 마루 포장·뒷채움을 시공하지 않은 경우입니다.">제방 — 마루 포장·뒷채움 미시공 (0.02 m³/m·s)</option>
+                <option value="5">제방 — 마루 포장 없음 (0.005 m³/m·s 이하)</option>
+              </optgroup>
+            </select>
+            <div id="q_allow_note" style="font-size:0.78em;color:#666;margin-top:5px;line-height:1.55;">
+              (4.3-9)·(4.3-10)은 배후지 이용 관점의 허용치이고, (4.3-11)은 구조물 자체가 파괴되지 않는 피재한계입니다.
+              KDS 참고 (5): &ldquo;허용 월파량은 호안의 구조, 배후의 토지이용 상황, 배수시설의 능력 등에 따라 다르므로
+              주어진 상황에 따라 적절히 결정한다.&rdquo;
+            </div>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group"><label>사석 밀도 (t/m3)</label><input type="number" id="rho_rock" value="2.65" step="0.05"></div>
+          <div class="input-group"><label>해수 밀도 (t/m3)</label><input type="number" id="rho_w" value="1.025" step="0.005"></div>
+        </div>
+        <div class="input-row">
+          <div class="input-group"><label>마찰계수 mu</label><input type="number" id="mu" value="0.6" step="0.05"></div>
+          <div class="input-group"><label>안전율 SF</label><input type="number" id="SF" value="1.2" step="0.1"></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="calculate()">설계 계산</button>
+    <button class="btn" id="btn_csv" onclick="downloadCSV()"
+            style="margin-left:8px;background:#2d6a4f;color:#fff;">결과 CSV 내려받기</button>
+    <button class="btn" id="btn_reset" onclick="resetInputs()"
+            style="margin-left:8px;background:#eee;color:#444;">입력 초기화</button>
+  </div>
+
+  <!-- 결과 패널 -->
+  <div class="results" id="results">
+    <div class="full-width" id="hero_area">
+      <div class="hero-card" id="hero_card">
+        <div class="hero-main">
+          <div class="hero-label">설계조위 (Design Water Level)</div>
+          <div class="hero-value">DL +<span id="hero_wl">-</span><span class="hero-unit">m</span></div>
+          <div class="hero-sub">KDS 64 10 10, 4.4.1 ~ 4.4.3</div>
+        </div>
+        <div class="hero-breakdown" id="hero_breakdown1">
+          <div class="hb-title">조위 구성</div>
+          <div class="hb-row"><span>천문조 AHHW</span><span class="hb-val" id="hb_ahhw">-</span></div>
+          <div class="hb-row"><span>폭풍해일편차</span><span class="hb-val" id="hb_surge">-</span></div>
+          <div class="hb-row"><span>해수면상승</span><span class="hb-val" id="hb_slr">-</span></div>
+        </div>
+        <div class="hero-breakdown" id="hero_breakdown2">
+          <div class="hb-title">설계파 / 수심</div>
+          <div class="hb-row"><span>H1/3</span><span class="hb-val" id="hb_h13">-</span></div>
+          <div class="hb-row"><span>Hmax</span><span class="hb-val" id="hb_hmax">-</span></div>
+          <div class="hb-row"><span>수심 h</span><span class="hb-val" id="hb_depth">-</span></div>
+          <div class="hb-row"><span>AHHW</span><span class="hb-val" id="hb_range">-</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="panel-title"><span class="icon">~</span> 설계조위 산정 <span class="tag tag-blue tag-clickable" onclick="scrollToRef('ref_wl')">KDS 64 10 10 4.4</span></div>
+      <div class="panel-body" id="result_wl">
+        <p style="color:#999;font-size:0.9em;">좌측 조건 입력 후 [설계 계산] 클릭</p>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="panel-title"><span class="icon">#</span> 경사제 피복재 <span class="tag tag-green tag-clickable" onclick="scrollToRef('ref_armour')">KDS 64 10 10 4.3.10</span></div>
+      <div class="panel-body" id="result_armour">
+        <p style="color:#999;font-size:0.9em;">-</p>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="panel-title"><span class="icon">^</span> 마루높이 <span class="tag tag-green tag-clickable" onclick="scrollToRef('ref_crest')">KDS 64 45 20 4.4</span></div>
+      <div class="panel-body" id="result_crest">
+        <p style="color:#999;font-size:0.9em;">-</p>
+      </div>
+    </div>
+
+    <div class="result-card full-width">
+      <div class="panel-title">
+        <span class="icon">&#x1F30A;</span> 월파량 비교
+        <span class="tag tag-red tag-clickable" onclick="scrollToRef('ref_overtopping')">Goda 1975 · EurOtop 2018</span>
+        <button style="float:right;padding:4px 10px;font-size:0.75em;background:#333;color:#fff;border:none;border-radius:4px;cursor:pointer;" onclick="toggleNomogram()">&#x1F4CA; 노모그램 보기</button>
+      </div>
+      <div class="panel-body" id="result_overtopping">
+        <p style="color:#999;font-size:0.9em;">좌측 조건 입력 후 [설계 계산] 클릭</p>
+      </div>
+      <div id="nomogram_panel" style="display:none;padding:14px;border-top:1px solid #e0e0e0;background:#fafafa;">
+        <div style="margin-bottom:10px;font-size:0.85em;">
+          <b>판독 가이드</b>: KDS 원본(1:30 표준, 1:10 급경사) = 실무 설계 기준 (★ 오버레이 ±15px 오차) | Li 2023 재현 = 정밀 판독 (픽셀 정확) | 빨간 &#9733; = 현재 설계점 실시간
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <button onclick="showNomogram('kds30')" class="btn-nom" style="padding:6px 12px;border:1px solid #060;border-radius:4px;background:#efe;cursor:pointer;font-size:0.8em;color:#060;">&#x1F4D6;&#x2B50; KDS 원본 1:30 + 오버레이</button>
+          <button onclick="showNomogram('kds10')" class="btn-nom" style="padding:6px 12px;border:1px solid #060;border-radius:4px;background:#efe;cursor:pointer;font-size:0.8em;color:#060;">&#x1F4D6;&#x2B50; KDS 원본 1:10 + 오버레이</button>
+          <button onclick="showNomogram('reproduced')" class="btn-nom" style="padding:6px 12px;border:1px solid #888;border-radius:4px;background:#fff;cursor:pointer;font-size:0.8em;">Li 2023 재현 (1:30)</button>
+          <button onclick="showNomogram('overlay30')" class="btn-nom" style="padding:6px 12px;border:1px solid #008;border-radius:4px;background:#eef;cursor:pointer;font-size:0.8em;color:#008;">&#x2B50; 설계점 오버레이 (1:30)</button>
+          <button onclick="showNomogram('overlay10')" class="btn-nom" style="padding:6px 12px;border:1px solid #008;border-radius:4px;background:#eef;cursor:pointer;font-size:0.8em;color:#008;">&#x2B50; 설계점 오버레이 (1:10)</button>
+        </div>
+        <div id="nomogram_stage" style="position:relative;display:inline-block;max-width:100%;border:1px solid #ddd;background:#fff;">
+          <img id="nomogram_img" src="" style="display:block;max-width:100%;height:auto;" alt="노모그램"/>
+          <canvas id="nomogram_canvas" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"></canvas>
+        </div>
+        <div id="nomogram_caption" style="margin-top:8px;font-size:0.78em;color:#666;"></div>
+      </div>
+    </div>
+
+    <div class="result-card full-width">
+      <div class="panel-title"><span class="icon">|</span> 케이슨 안정성 <span class="tag tag-red tag-clickable" onclick="scrollToRef('ref_caisson')">Goda-Takahashi</span></div>
+      <div class="panel-body" id="result_caisson">
+        <p style="color:#999;font-size:0.9em;">-</p>
+      </div>
+    </div>
+
+    <div class="result-card full-width">
+      <div class="panel-title"><span class="icon">=</span> 구조형식 비교</div>
+      <div class="panel-body" id="result_compare">
+        <p style="color:#999;font-size:0.9em;">-</p>
+      </div>
+    </div>
+
+    <div class="result-card full-width">
+      <div class="panel-title"><span class="icon">[]</span> 구조 단면도</div>
+      <div class="panel-body">
+        <div id="section_warn"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div>
+            <div style="font-size:0.8em;font-weight:600;margin-bottom:6px;">경사제 단면 (사석/블록)</div>
+            <canvas id="cv_rubble" width="560" height="320" style="width:100%;border:1px solid #e8edf3;border-radius:8px;"></canvas>
+          </div>
+          <div>
+            <div style="font-size:0.8em;font-weight:600;margin-bottom:6px;">직립제 단면 (케이슨)</div>
+            <canvas id="cv_caisson" width="560" height="320" style="width:100%;border:1px solid #e8edf3;border-radius:8px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-card full-width">
+      <div class="panel-title"><span class="icon">~</span> 비교 그래프</div>
+      <div class="panel-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div><canvas id="chart_armour"></canvas></div>
+          <div><canvas id="chart_crest"></canvas></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+          <div><canvas id="chart_pressure"></canvas></div>
+          <div><canvas id="chart_wl"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 설계 근거 패널 -->
+    <div class="result-card full-width" id="ref_panel">
+      <div class="panel-title"><span class="icon">&#128218;</span> 설계 근거 및 참고문헌 <span style="font-weight:400;font-size:0.85em;color:#888;margin-left:auto;">클릭하여 펼치기</span></div>
+      <div class="panel-body" style="padding:12px;">
+
+        <div class="ref-section" id="ref_wl">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge">KDS 64 10 10</span> §4.4.1~4.4.3 설계조위 산정
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">p.72~80</span>
+          </div>
+          <div class="ref-content">
+            <ul class="ref-keypoints">
+              <li><b>§4.4.1 조위</b> — 약최고고조위(AHHW)를 기본 조위로 채택. KHOA 조위관측소 기준면 자료에서 DL+ 값 확인</li>
+              <li><b>§4.4.1.2 기준면</b> — DL(기본수준면)을 높이의 기준으로 사용</li>
+              <li><b>§4.4.2 폭풍해일</b> — 태풍/저기압에 의한 기압효과 + 취송효과. 관측 기록 또는 수치모의 값 사용</li>
+              <li><b>§4.4.3 장기적 해수면 변동</b> — 기후변화 시나리오(RCP/SSP)별 해수면상승률 적용, 내구연수 고려</li>
+            </ul>
+            <div class="ref-formula-box">설계조위 = AHHW + 폭풍해일편차 + 해수면상승량
+AHHW: 국립해양조사원 조위관측소 기준면 공표값 (DL+ m)
+해수면상승 = 상승률(mm/yr) × 내구연수 / 1000</div>
+            <div class="ref-sub">※ AHHW 출처: 국립해양조사원 조석·조류 예보 (https://www.khoa.go.kr)</div>
+          </div>
+        </div>
+
+        <div class="ref-section" id="ref_tidal">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge">법령/고시</span> 조위기준면 법적 근거 및 정의
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">법령+KDS</span>
+          </div>
+          <div class="ref-content">
+            <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:10px 14px;margin-bottom:10px;font-size:0.92em;">
+              <b style="color:#e65100;">&#9878; 법적 근거</b>
+              <span style="float:right;font-size:0.8em;color:#888;">출처: legalize-kr/legalize-kr (법령 Markdown)</span>
+            </div>
+            <ul class="ref-keypoints">
+              <li><b>해양조사와 해양정보 활용에 관한 법률</b> (법률 제21065호, 2026.1.2 시행)
+                <br><span style="color:#555;font-size:0.92em;">— <b>제8조(해양조사의 기준) 제1항 제2호</b>: "수심과 간조노출지의 높이는 <u>기본수준면</u>(일정 기간 조석을 관측하여 산출한 결과 가장 낮은 해수면)을 기준으로 측량한다"</span></li>
+              <li><span style="color:#555;font-size:0.92em;">— <b>제8조 제1항 제3호</b>: "해안선은 해수면이 <u>약최고고조면</u>(일정기간 조석을 관측하여 산출한 결과 가장 높은 해수면)에 이르렀을 때의 육지와 해수면과의 경계로 표시한다"</span></li>
+              <li><span style="color:#555;font-size:0.92em;">— <b>제8조 제2항</b>: "해양수산부장관은 좌표계, 평균해수면, 기본수준면 및 약최고고조면에 관한 사항을 고시하여야 한다"</span></li>
+              <li><b>같은 법 시행령</b> (대통령령 제36055호, 2026.2.1 시행)
+                <br><span style="color:#555;font-size:0.92em;">— <b>제5조(국가해양기준점의 구분) 제1항 제1호</b>: "기본수준점: 기본수준면(일정 기간 조석을 관측하여 산출한 결과 가장 낮은 해수면)을 기초로 정한 기준점"</span></li>
+              <li><b>공유수면 관리 및 매립에 관한 법률</b> (법률 제21467호, 2026.9.18 시행)
+                <br><span style="color:#555;font-size:0.92em;">— <b>제2조(정의) 제1호</b>: "바다"는 해양조사법 제8조제1항제3호에 따른 <u>해안선</u>(약최고고조면 기준)부터 배타적 경제수역까지</span></li>
+              <li><span style="color:#555;font-size:0.92em;">— <b>제2조 제3호</b>: "간석지"란 <u>만조수위선</u>(滿潮水位線)과 <u>간조수위선</u>(干潮水位線) 사이</span></li>
+              <li><b>항만법</b> (법률 제21415호, 2026.2.27 시행)
+                <br><span style="color:#555;font-size:0.92em;">— <b>제2조 제5호 가목 2)</b>: 외곽시설에 "방파제, 방사제, 파제제, 방조제, 도류제, 갑문, 호안" 명시</span></li>
+            </ul>
+            <div style="background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;padding:10px 14px;margin:10px 0 8px;font-size:0.92em;">
+              <b style="color:#2e7d32;">&#9881; 기준면 정의 (KDS 64 10 10 §4.4.1.2, p.73~74)</b>
+            </div>
+            <table style="width:100%;font-size:0.88em;border-collapse:collapse;">
+              <tr style="background:#f0f4ff;"><th style="padding:6px 10px;text-align:left;border-bottom:1px solid #d0d7e2;">기준면</th><th style="padding:6px 10px;text-align:left;border-bottom:1px solid #d0d7e2;">정의</th><th style="padding:6px 10px;text-align:left;border-bottom:1px solid #d0d7e2;">확인 방법</th></tr>
+              <tr><td style="padding:5px 10px;border-bottom:1px solid #f0f2f5;"><b>DL</b> (기본수준면)</td><td style="padding:5px 10px;border-bottom:1px solid #f0f2f5;">약최저저조면, 해도 수심·항만 설계 기준</td><td style="padding:5px 10px;border-bottom:1px solid #f0f2f5;">= 0 (기준점)</td></tr>
+              <tr><td style="padding:5px 10px;border-bottom:1px solid #f0f2f5;"><b>MSL</b> (평균해면)</td><td style="padding:5px 10px;border-bottom:1px solid #f0f2f5;">장기 평균 해수면 높이</td><td style="padding:5px 10px;border-bottom:1px solid #f0f2f5;">KHOA 기준면 자료</td></tr>
+              <tr style="background:#e8f4fd;"><td style="padding:5px 10px;"><b>AHHW</b> (약최고고조위)</td><td style="padding:5px 10px;">설계 기본 조위, 공유수면 경계</td><td style="padding:5px 10px;">KHOA 기준면 자료</td></tr>
+            </table>
+            <div class="ref-formula-box">설계조위 = AHHW + 폭풍해일편차 + 해수면상승량
+AHHW: KHOA 조위관측소 기준면 공표값 (DL+ m)</div>
+            <div class="ref-sub">※ 출처: 국립해양조사원 조석·조류 예보 (https://www.khoa.go.kr) → 조위관측소 → 기준면 자료</div>
+          </div>
+        </div>
+
+        <div class="ref-section" id="ref_wave">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge">KDS 64 10 10</span> §4.3.3 쇄파변형 (Goda 공식)
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">p.55~65</span>
+          </div>
+          <div class="ref-content">
+            <ul class="ref-keypoints">
+              <li><b>Goda (2000)</b> — 천해역 쇄파변형을 고려한 유의파고(H1/3) 및 최대파고(Hmax) 산정</li>
+              <li><b>심해역</b> (h/L₀ ≥ 0.2) — 천수계수(Ks)만 적용: H1/3 = Ks·H₀′</li>
+              <li><b>천해역</b> (h/L₀ < 0.2) — 쇄파계수(β₀, β₁, βmax) 적용, 해저경사 반영</li>
+              <li><b>Hmax</b> — 최대파고 = 1.8·Ks·H₀′ (심해), 쇄파역에서는 별도 계수 적용</li>
+              <li><b>H₀′ = 환산심해파고</b> (= k_s·k_r·H₀). 굴절·회절을 반영한 값이며,
+                  천수·쇄파는 그 뒤에 일어나므로 위 식의 입력은 H₀ 가 아니라 H₀′ 다
+                  [Goda 2009, Coastal Eng. 56:387 Eq.(8)]. 입력란을 비우면 H₀′ = H₀ 로 본다.</li>
+            </ul>
+            <div class="ref-formula-box">심해: H1/3 = Ks·H₀′,  Hmax = 1.8·Ks·H₀′
+천해: H1/3 = min(β₀·H₀′ + β₁·h, βmax·H₀′, Ks·H₀′)
+L₀ = g·T² / (2π),  Ks = √(1 / (tanh(kh)·(1+2kh/sinh(2kh))))</div>
+            <div class="ref-sub">※ 해저경사 tan(θ) = 1/100 가정 (일반적 대륙붕 경사)</div>
+          </div>
+        </div>
+
+        <div class="ref-section" id="ref_armour">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge">KDS 64 10 10</span> §4.3.10.1 경사제 피복재 안정질량
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">p.175~180</span>
+          </div>
+          <div class="ref-content">
+            <ul class="ref-keypoints">
+              <li><b>Hudson (1959) 공식</b> — 피복재 소요질량 산정의 기본식. KD(안정계수)와 경사로 결정</li>
+              <li><b>안정계수 KD</b> — 사석(자연석): 4.0, T.T.P: 8.0, Xbloc: 16.0 (2층 불규칙파 기준)</li>
+              <li><b>안정수 Ns</b> — Ns = (KD·cotα)^(1/3), 높을수록 작은 피복재 가능</li>
+              <li><b>§4.3.10.1(7) 두부 할증</b> — 방파제 두부는 파랑 집중으로 간부의 1.5배 질량 적용</li>
+              <li><b>Dn50</b> — 등가입경 = H1/3 / (Δ·Ns), Δ = (ρr - ρw) / ρw</li>
+            </ul>
+            <div class="ref-formula-box">Hudson식:  M = ρr · H³ / (KD · (Sr-1)³ · cotα)
+         Ns = (KD · cotα)^(1/3)
+         Dn50 = H1/3 / (Δ · Ns)
+         M = ρr · Dn50³
+두부 질량 = 간부 질량 × 1.5</div>
+            <div class="ref-sub">※ KDS 64 45 20 §4.3 (p.27~30)에서 보조피복층, 필터층 기준 추가 규정</div>
+          </div>
+        </div>
+
+        <div class="ref-section" id="ref_crest">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge">KDS 64 45 20</span> §4.4 마루높이
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">p.16~17</span>
+          </div>
+          <div class="ref-content">
+            <ul class="ref-keypoints">
+              <li><b>직립제 (기본)</b> — 마루높이 Rc ≥ 0.6·Hs (설계파 유의파고 기준)</li>
+              <li><b>직립제 (월파억제)</b> — 월파량 엄격 제한 시 Rc ≥ 1.25·Hs</li>
+              <li><b>경사제</b> — EurOtop (2018) 간이식으로 허용 월파량 대응 Rc 역산</li>
+              <li><b>마루높이 EL.</b> = 설계조위 + Rc (여유고)</li>
+            </ul>
+            <div class="ref-formula-box">직립제:  Rc = 0.6·H1/3  (기본)
+         Rc = 1.25·H1/3 (월파억제)
+
+경사제 (EurOtop 2018 간이식):
+  q / √(g·Hm0³) = 0.09·exp(-(1.5·Rc/(Hm0·γf))^1.3)
+  → Rc = Hm0·γf · [-ln(q*/ 0.09)]^(1/1.3) / 1.5</div>
+            <div class="ref-sub">※ 조도감쇄계수 γf (EurOtop <b>Table 6.2</b>, 1:1.5 투수성 사석 경사 시험값):
+              사석은 코어 투수성·층수에 따라 0.60/0.55/0.45/0.40 이며 <b>입력에서 선택</b>합니다.
+              T.T.P 0.38, Xbloc·CORE-LOC·Accropode II <b>0.44</b> (0.45 는 XblocPlus 와 혼동한 값).</div>
+          </div>
+        </div>
+
+        <div class="ref-section" id="ref_caisson">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge">KDS 64 45 20</span> Goda-Takahashi 파압 및 케이슨 안정
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">p.18~25</span>
+          </div>
+          <div class="ref-content">
+            <ul class="ref-keypoints">
+              <li><b>Goda (1974)</b> — 직립벽에 작용하는 파압 분포. 수평파압(p1, p3, p4)과 양압력(pu) 산정</li>
+              <li><b>파압계수</b> — α1(수심/파장 함수), α2(쇄파강도), α3(마운드 영향)</li>
+              <li><b>설계파</b> — 최대파고 Hmax 적용 (= 1.8·H1/3, 쇄파 보정)</li>
+              <li><b>활동 안정</b> — SF = μ·(W - U) / P ≥ 1.2, 마찰계수 μ = 0.6</li>
+              <li><b>전도 안정</b> — SF = M_w / M_p ≥ 1.2 (저면 후지점 기준)</li>
+            </ul>
+            <div class="ref-formula-box">파압분포:
+  η* = 0.75·(1+cosβ)·Hmax       (파압 작용 높이)
+  p1 = 0.5·(1+cosβ)·(α1+α2)·ρw·g·Hmax
+  p3 = α3·p1                      (저면 파압)
+  p4 = p1·(1 - hc/η*)            (상부 파압, η*>hc 시)
+  pu = 0.5·(1+cosβ)·α1·α3·ρw·g·Hmax  (양압력)
+
+안정 검토:
+  활동 SF = μ·(W - U) / P_H ≥ 1.2
+  전도 SF = M_resist / M_overturn ≥ 1.2</div>
+            <div class="ref-sub">※ Takahashi et al. (1994) 충격파압 보정은 본 도구에서 미적용 (β=0, λ1=λ2=1 가정)</div>
+          </div>
+        </div>
+
+        <div class="ref-section" id="ref_eurotop">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge ref-badge-ext">EurOtop</span> EurOtop Manual 2018 — 월파량 산정
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">Ch.5</span>
+          </div>
+          <div class="ref-content">
+            <ul class="ref-keypoints">
+              <li><b>EurOtop (2018)</b> — 유럽 월파량 산정 매뉴얼, 경사제/직립제 통합 기준</li>
+              <li><b>간이식 (경사제)</b> — 무차원 월파량 q* = 0.09·exp(-(1.5·Rc/(Hm0·γf))^1.3)</li>
+              <li><b>조도감쇄계수 γf</b> — 피복재 형상에 따른 파랑 에너지 소산 효과 반영</li>
+              <li><b>허용 월파량</b> — 보행자 안전 20 l/s/m, 차량 0.1~1 l/s/m, 구조물 보호 50~200 l/s/m</li>
+            </ul>
+            <div class="ref-formula-box">q* = q / √(g · Hm0³) = 0.09 · exp(-(1.5 · Rc / (Hm0 · γf))^1.3)
+
+γf (조도감쇄계수, EurOtop Table 6.2 — 1:1.5 투수성 사석 경사 시험값):
+  사석 1층·불투수 0.60   1층·투수 0.45   2층·불투수 0.55   2층·투수 0.40   ← 입력에서 선택
+  T.T.P 0.38   Dolosse 0.43   Accropode I 0.46
+  Xbloc·CORE-LOC·Accropode II 0.44   Cubes 2층 0.47   Antifers 0.50
+  ※ 통상적인 사석 방파제는 투수성 코어이므로 0.40 이 적절한 경우가 많습니다.</div>
+            <div class="ref-sub">출처: Van der Meer, J.W. et al. (2018). EurOtop Manual on Wave Overtopping, 2nd ed.</div>
+          </div>
+        </div>
+
+        <div class="ref-section" id="ref_overtopping">
+          <div class="ref-header" onclick="toggleRef(this)">
+            <span class="ref-arrow">&#9654;</span>
+            <span class="ref-badge">KDS 64 10 10</span> 월파량 비교 — Goda 1975 · EurOtop 2018
+            <span class="ref-badge ref-badge-page" style="margin-left:auto;">§4.3.6.2</span>
+          </div>
+          <div class="ref-content">
+            <ul class="ref-keypoints">
+              <li><b>Goda (1975) 노모그램</b> — KDS 64 10 10 §4.3.6.2 참고 그림의 직립호안 월파유량 산정도 (해저경사 1:10·1:30)</li>
+              <li><b>Li (2023)</b> — Goda 1975 노모그램의 수학적 완전 재현 (sech 2개 합, CLASH 검증). 기존 설계물 재평가의 정답</li>
+              <li><b>EurOtop (2018)</b> — 국제 비교 기준 (CLASH 피팅, Hm0 기반)</li>
+              <li><b>정규화 차이</b>: Goda 1975·Li 2023 = √(2g·H0'³) / EurOtop = √(g·Hm0³)</li>
+            </ul>
+            <div class="ref-formula-box">Li (2023) Goda 1975 재현:
+  q* = sech^0.3[(2.33 + 1.19·Rc/Hs0)·(ht/Hs0 − Cm)]
+       · exp[−a1·tanh(a2·(sop+a3)) − b1·tanh(b2·(sop+b3))·Rc/Hs0]
+       + 0.045 · exp(−5.189·Rc/Hs0)
+  tanθ ≤ 1/30: Cm=1.92, a1=3.72, a2=32, a3=0.03, b1=2.61, b2=58, b3=0</div>
+            <div class="ref-sub">출처: Goda, Y. 외 (1975). PHRI Report 14(4) | KDS 64 10 10 §4.3.6.2 | Li, X. (2023). Ocean Engineering 288, 115916 | Van der Meer, J.W. 외 (2018). EurOtop Manual, 2nd ed.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;padding:10px 14px;background:#f8f9fb;border-radius:6px;font-size:0.78em;color:#666;line-height:1.7;">
+          <b>참고문헌</b><br>
+          [1] 해양수산부 (2024). KDS 64 10 10 항만 및 어항 설계기준 — 설계조건<br>
+          [2] 해양수산부 (2024). KDS 64 45 20 항만 및 어항 설계기준 — 방파제<br>
+          [3] Goda, Y. (2000). Random Seas and Design of Maritime Structures. World Scientific<br>
+          [4] Goda, Y., Kishira, Y., Kamiyama, Y. (1975). Laboratory investigation on overtopping rate. PHRI Report 14(4).<br>
+          [5] Li, X. (2023). A complete formulation of the Goda graph in a single form. <i>Ocean Engineering</i> 288, 115916.<br>
+          [6] Hudson, R.Y. (1959). Laboratory Investigation of Rubble-Mound Breakwaters. ASCE<br>
+          [7] Van der Meer, J.W. et al. (2018). EurOtop Manual, 2nd Edition<br>
+          [8] Takahashi, S. et al. (1994). Performance Design of Caisson Breakwaters. PHRI<br>
+          [9] Meinen, N.E. et al. (2020). Applicability of the Goda-Takahashi Wave Load Formula. <i>J. Mar. Sci. Eng.</i> 8, 868.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// 조위관측소 KHOA 공표 기준면 (DL+ m) — 출처: KHOA TBM API (기준검조소_목록.csv)
+const STATIONS = {
+  busan:   { AHHW: 1.298, surge: 0.43, name: '부산', code: '489-01' },   // 부산항(부산중구)
+  incheon: { AHHW: 9.270, surge: 1.09, name: '인천', code: '223-01' },   // 인천항(인천중구)
+  jeju:    { AHHW: 2.780, surge: 0.90, name: '제주', code: '630-01' },   // 제주항(제주제주)
+  mokpo:   { AHHW: 4.860, surge: 0.86, name: '목포', code: '586-01' },   // 목포항(전남목포)
+  yeosu:   { AHHW: 3.620, surge: 0.84, name: '여수', code: '596-01' },   // 여수항(전남여수)
+  ulsan:   { AHHW: 0.608, surge: 0.40, name: '울산', code: '446-01' },   // 울산항(울산남구)
+  pohang:  { AHHW: 0.246, surge: 0.41, name: '포항', code: '375-02' },   // 포항항(경북포항)
+};
+
+function loadStation() {
+  const st = document.getElementById('tide_station').value;
+  if (st !== 'custom' && STATIONS[st]) {
+    const s = STATIONS[st];
+    document.getElementById('AHHW').value = s.AHHW;
+    document.getElementById('storm_surge').value = s.surge;
+  }
+}
+
+function getVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function calculate() {
+  const AHHW = getVal('AHHW');
+  const surge = getVal('storm_surge');
+  const life = getVal('design_life');
+  const slr_rate = parseFloat(document.getElementById('slr_scenario').value);
+  const seabed = getVal('seabed');
+  const Ho = getVal('Ho');
+  // 필수 입력 검증 — 비거나 0 이하이면 계산이 성립하지 않는다.
+  //
+  // getVal() 은 빈 칸을 0 으로 돌려준다(`parseFloat(...) || 0`). 그 0 이 나눗셈 분모로
+  // 들어가면 Infinity·NaN 이 표 전체로 퍼진다. 2026-08-24 답사에서 실제로 확인한 것:
+  //   seabed·T13·q_allow·rho_w·rho_rock → 피복재·마루높이·월파비교표에 NaN 이 찍힌다
+  //   mu                                → B_slide = …/(mu·…) 가 Infinity 가 되고,
+  //                                       그 값이 drawCaisson 의
+  //                                       nWalls = max(2, floor(B/4)) 로 흘러가
+  //                                       for 루프가 끝나지 않아 **탭이 통째로 죽는다**
+  // 잘못된 숫자를 보이거나 브라우저를 죽이느니, 무엇이 비었는지 알리고 멈춘다.
+  //
+  // 여기에 넣지 않은 것들은 0·빈칸이 정당한 뜻을 갖는다 —
+  // AHHW·storm_surge(조위 0), design_life·slr(해수면상승 미적용),
+  // hb_mound(마운드 없음), Ho_prime·Tm10_toe·seabed_slope(비우면 환산값·기본값 사용).
+  const REQUIRED = [
+    ['Ho',       '심해 설계파고 H<sub>o</sub>',
+                 '파고 변형(천수·쇄파)과 EurOtop 전빈 영향 판정(&sect;1.4.6)이 이 값에서 출발합니다.'],
+    ['seabed',   '해저면 수심',
+                 '설계수심·파장·천수쇄파 변형이 이 값을 기준으로 정해집니다.'],
+    ['T13',      '유의파주기 T<sub>1/3</sub>',
+                 '심해 파장 L<sub>0</sub> 와 EurOtop 의 T<sub>m-1,0</sub> 환산이 이 값에서 나옵니다.'],
+    ['q_allow',  '허용 월파량',
+                 '경사제 마루높이를 역산할 때의 목표값입니다.'],
+    ['rho_w',    '해수 밀도 &rho;<sub>w</sub>',
+                 '피복재의 수중비중 &Delta; 와 케이슨 부력 계산에 쓰입니다.'],
+    ['rho_rock', '사석 밀도 &rho;<sub>r</sub>',
+                 '피복재의 수중비중 &Delta; = (&rho;<sub>r</sub> &minus; &rho;<sub>w</sub>)/&rho;<sub>w</sub> 에 쓰입니다.'],
+    ['mu',       '마찰계수 mu',
+                 '케이슨 활동 검토에서 소요 폭을 이 값으로 나눕니다.'],
+    ['SF',       '안전율 SF',
+                 '케이슨 소요 폭 산정의 배수입니다.'],
+  ];
+  const missing = REQUIRED.filter(([id]) => !(getVal(id) > 0));
+  if (missing.length) {
+    const msg = '<div style="color:#c0392b;font-weight:600;padding:10px;">'
+      + '&#9888; 다음 값을 입력해야 계산할 수 있습니다 &mdash; '
+      + missing.map(([, label]) => label).join(' · ')
+      + '<div style="font-weight:400;font-size:0.9em;margin-top:6px;color:#666;">'
+      + missing.map(([, , why]) => why).join('<br/>')
+      + '</div></div>';
+    ['result_wl','result_armour','result_crest','result_overtopping',
+     'result_compare','result_caisson'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = msg;
+    });
+    const sw = document.getElementById('section_warn');
+    if (sw) sw.innerHTML = '';
+    return;
+  }
+  // 환산심해파고 H0' — Li(2023) 과 Goda 노모그램이 요구하는 값. 비우면 Ho 를 그대로 쓴다
+  // (즉 ks·kr = 1 가정). Li(2023) Table 2: "Hs0' = ks·kr·Hs0".
+  const HoPrimeStr = (document.getElementById('Ho_prime') || {value: ''}).value;
+  const HoPrimeRaw = parseFloat(HoPrimeStr);
+  // 빈칸은 "Ho 를 그대로 쓴다"는 뜻이지만, 0·음수·비수치는 입력 오류다.
+  // 조용히 Ho 로 대체하면 오류를 숨기게 되므로 구분해서 표시한다.
+  const HoPrimeBlank = (String(HoPrimeStr).trim() === '');
+  const HoPrimeInvalid = !HoPrimeBlank && !(isFinite(HoPrimeRaw) && HoPrimeRaw > 0);
+  const HoPrime = (isFinite(HoPrimeRaw) && HoPrimeRaw > 0) ? HoPrimeRaw : Ho;
+  const HoPrimeAssumed = HoPrimeBlank || HoPrimeInvalid;
+  (function () {
+    const el = document.getElementById('ho_prime_note');
+    if (!el) return;
+    // 정상값·빈칸으로 되돌렸을 때 경고가 남지 않도록 매번 양쪽 분기를 모두 쓴다.
+    // (종전에는 오류일 때만 갱신해 경고가 지워지지 않았다.)
+    const base = 'Li(2023) Table 2 는 H<sub>0</sub>&prime; = k<sub>s</sub>&middot;k<sub>r</sub>&middot;H<sub>0</sub> '
+      + '(k<sub>s</sub>=회절, k<sub>r</sub>=굴절 계수)를 요구합니다. Goda 노모그램의 가로축 '
+      + 'h/H<sub>0</sub>&prime; 와 천수·쇄파 계산(H<sub>1/3</sub>)도 같은 값을 씁니다. '
+      + '굴절·회절이 뚜렷한 지점에서 비워 두면 월파량이 크게 어긋납니다.';
+    el.innerHTML = HoPrimeInvalid
+      ? '<b style="color:#c0392b;">&#9888; 환산심해파고에 0 이하 또는 숫자가 아닌 값이 '
+        + '입력됐습니다 (' + HoPrimeStr + '). 이 값은 쓰이지 않고 Ho=' + Ho.toFixed(2)
+        + ' m 로 계산했습니다. 비워 두면 같은 동작이며, 값을 넣으려면 0 보다 커야 합니다.</b>'
+      : (HoPrimeBlank
+          ? base + '<br/><span style="color:#c0392b;">현재 비어 있어 Ho=' + Ho.toFixed(2)
+            + ' m 를 그대로 씁니다 (k<sub>s</sub>&middot;k<sub>r</sub>=1 가정).</span>'
+          : base + '<br/><b>H<sub>0</sub>&prime;=' + HoPrime.toFixed(2)
+            + ' m 를 천수·쇄파 계산과 Li 식에 적용합니다.</b>');
+  })();
+
+  // ===== 주기 정의 환산 (2026-08-21 추가) =====
+  // 이 도구는 두 가지 월파량 식을 나란히 계산하는데, 요구하는 주기의 정의가 서로 다르다.
+  //   Li(2023)      → 유의파주기 T1/3   (Li 2023 Table 2 가 명시)
+  //   EurOtop 2018  → 스펙트럼 에너지주기 Tm-1,0
+  // 종전에는 입력을 T1/3 로 받아 EurOtop 에도 그대로 넣으면서, 주석에는
+  // "Tm-1,0 = Tp/1.1, Tp ≈ 1.1·T1/3 이므로 Tm-1,0 ≈ T1/3" 라고 적어 두었다.
+  // 이는 서로 다른 두 근사를 연쇄한 간접 추정이었고, 두 근사가 각각 다른 스펙트럼을
+  // 전제하고 있어서 근거가 되지 못했다.
+  //
+  // KDS 64 10 10 참고 식 (4.3-18) 이 표준으로 지정하는 스펙트럼
+  //     S(f) = 0.205·H1/3²·T1/3⁻⁴·f⁻⁵·exp[−0.75·(T1/3·f)⁻⁴]
+  // 은 S(f) = A·f⁻⁵·exp(−B·f⁻⁴), B = 0.75·T1/3⁻⁴ 꼴이므로 모멘트가 닫힌 형태로 나온다.
+  //     mₙ = (A/4)·B^((n−4)/4)·Γ(1 − n/4)
+  //     Tm-1,0/T1/3 = m₋₁/m₀ = Γ(5/4)·0.75^(−1/4) = 0.973993   (= T1/3 / 1.02670)
+  //     Tp    /T1/3 = (5/(4·0.75))^(1/4)          = 1.136219
+  // 따라서 이 스펙트럼의 이론값은 Tp/Tm-1,0 = 1.16656 이다. EurOtop 이 제시하는 1.1 은
+  // JONSWAP 을 전제한 값이므로 여기에 이식하면 안 된다 (경유 시 +6.05% 오차).
+  //
+  // 주의 — 위 값은 무한 주파수 범위의 이상화된 '심해' 표준스펙트럼에서 나온 값이다.
+  // EurOtop 이 요구하는 것은 '구조물 전면' 의 Tm-1,0 이고, 완경사 천해에서 파가 크게
+  // 쇄파하면 저주파 에너지 때문에 Tm-1,0 이 심해값보다 훨씬 길어진다
+  // (Hofland et al. 2017, Coastal Engineering 123:21-28 은 최대 8배까지 보고한다).
+  // 그래서 전면 스펙트럼을 아는 사용자가 Tm-1,0 을 직접 넣을 수 있게 입력 정의를 고르게 했다.
+  const R_TM10_T13 = 0.973993;   // Tm-1,0 / T1/3
+  const R_TP_T13   = 1.136219;   // Tp     / T1/3
+  const T_in = getVal('T13');
+  const periodKind = (document.getElementById('period_kind') || {value: 'T13'}).value;
+  // 심해 설계파 제원은 어떤 정의로 받든 내부에서 T13(유의파주기)으로 통일한다.
+  const T13 = periodKind === 'Tp' ? T_in / R_TP_T13 : T_in;
+  // 구조물 전면 Tm-1,0 는 별도 입력이다.
+  //
+  // 2026-08-21 재수정: 종전에는 주기 정의 선택지에 Tm-1,0 를 넣고, 그 값을 심해
+  // 표준스펙트럼 계수로 나눠 T13 을 역산했다. 그런데 전면 Tm-1,0 를 직접 아는 상황은
+  // 대개 천해변형으로 주기가 길어진 경우이고, 그때는 심해 스펙트럼의 역산비가 성립하지
+  // 않는다(그 값으로 파장·천수·쇄파·Li 를 계산하면 전부 오염된다).
+  // 그래서 심해 제원(T1/3 또는 Tp)과 전면 Tm-1,0 를 분리해 받는다.
+  const Tm10ToeRaw = parseFloat((document.getElementById('Tm10_toe') || {value: ''}).value);
+  const Tm10ToeGiven = isFinite(Tm10ToeRaw) && Tm10ToeRaw > 0;
+  const Tm10 = Tm10ToeGiven ? Tm10ToeRaw : T13 * R_TM10_T13;
+  (function () {
+    const el = document.getElementById('tm10_toe_note');
+    if (!el) return;
+    const f = x => x.toFixed(2);
+    el.innerHTML = Tm10ToeGiven
+      ? '<b>전면 T<sub>m-1,0</sub>=' + f(Tm10) + 's 를 EurOtop 에 그대로 씁니다.</b> '
+        + '심해 제원(T<sub>1/3</sub>=' + f(T13) + 's)은 Li(2023)·파장·천수쇄파 계산에 '
+        + '그대로 쓰이며, 이 입력의 영향을 받지 않습니다. 두 값은 서로 독립입니다.'
+      : '비어 있어 심해 T<sub>1/3</sub>=' + f(T13) + 's 에서 <b>T<sub>m-1,0</sub>=' + f(Tm10) + 's</b> 로 '
+        + '환산했습니다(&times;0.973993).<br/>'
+        + '<span style="color:#c0392b;">완경사 천해에서 파가 크게 쇄파하면 전면 T<sub>m-1,0</sub> 이 '
+        + '저주파 에너지 때문에 이 환산값보다 훨씬 길어집니다(Hofland et al. 2017 은 최대 8배 보고). '
+        + '전면 스펙트럼을 아는 경우 그 값을 여기에 직접 넣으십시오.</span>';
+  })();
+  (function () {
+    const el = document.getElementById('period_note');
+    if (!el) return;
+    const f = x => x.toFixed(2);
+    let head;
+    if (periodKind === 'Tp') {
+      head = '입력을 T<sub>p</sub>=' + f(T_in) + 's 로 보고 T<sub>1/3</sub>=' + f(T13)
+           + 's 로 환산했습니다(&divide;1.136219). 이 T<sub>1/3</sub> 가 Li(2023)·'
+           + '파장·천수쇄파 계산에 쓰입니다.';
+    } else {
+      head = '입력을 T<sub>1/3</sub>=' + f(T_in) + 's 로 봅니다. '
+           + 'Li(2023)·파장·천수쇄파 계산에 이 값을 그대로 씁니다.';
+    }
+    el.innerHTML = head
+      + '<br>환산은 KDS 64 10 10 §4.3.1.3 참고 식 (4.3-18) 표준스펙트럼에서 유도했습니다 '
+      + '(T<sub>m-1,0</sub>/T<sub>1/3</sub> = &Gamma;(5/4)&middot;0.75<sup>-1/4</sup> = 0.973993, '
+      + 'T<sub>p</sub>/T<sub>1/3</sub> = 1.136219).';
+  })();
+  const hb_mound = getVal('hb_mound');
+  const q_allow = getVal('q_allow');
+  const rho_r = getVal('rho_rock'), rho_w = getVal('rho_w');
+  const mu = getVal('mu'), SF = getVal('SF');
+  const slopeStr = document.getElementById('slope').value;
+  const [V, H] = slopeStr.split(':').map(Number);
+  const alpha = Math.atan(V / H);
+
+  // ===== 1. 설계조위 =====
+  const slr_m = slr_rate * life / 1000;
+  const design_wl = AHHW + surge + slr_m;
+
+  // 히어로 카드 (조위부분만 먼저, 파고는 아래에서)
+  document.getElementById('hero_wl').textContent = design_wl.toFixed(3);
+  document.getElementById('hb_ahhw').textContent = '+' + AHHW.toFixed(3) + 'm';
+  document.getElementById('hb_surge').textContent = '+' + surge.toFixed(3) + 'm';
+  document.getElementById('hb_slr').textContent = '+' + slr_m.toFixed(3) + 'm';
+  document.getElementById('hb_range').textContent = AHHW.toFixed(2) + 'm';
+
+  document.getElementById('result_wl').innerHTML = `
+    <table>
+      <tr><th>구성요소</th><th class="val">값 (m)</th><th>비고</th></tr>
+      <tr><td>1. 천문조 AHHW</td><td class="val">DL +${AHHW.toFixed(3)}</td><td>KHOA 공표값</td></tr>
+      <tr><td>2. 폭풍해일편차</td><td class="val">+${surge.toFixed(3)}</td><td>기록값/수치모의</td></tr>
+      <tr><td>3. 해수면상승</td><td class="val">+${slr_m.toFixed(3)}</td><td>${slr_rate}mm/yr × ${life}년</td></tr>
+      <tr class="highlight"><td><b>설계조위</b></td><td class="val"><b>DL +${design_wl.toFixed(3)}</b></td><td>KDS 64 10 10 4.4</td></tr>
+    </table>
+    <div style="font-size:0.72em;color:#888;margin-top:6px;">AHHW 출처: 국립해양조사원 조위관측소 기준면 자료</div>`;
+
+  // ===== 2. 설계파 =====
+  const h = seabed + design_wl;
+  const d = h - hb_mound;
+  const Lo = 9.81 * T13 * T13 / (2 * Math.PI);
+  const slope_fs = Math.atan(1/100);
+
+  // Goda 천수·쇄파 변형 — 입력은 **환산심해파고 H0'** 다.
+  //
+  // 2026-08-21 수정: 종전에는 심해파고 Ho 를 넣었다. Goda(2009) Coastal Eng. 56:387 Eq.(8) 은
+  //     H1/3 = Ks·H0'                              (h/L0 ≥ 0.2)
+  //          = min(β0·H0' + β1·h, βmax·H0', Ks·H0') (h/L0 < 0.2)
+  // 로 정의하며 H0' 는 굴절·회절을 반영한 환산심해파고다. 변형 순서가
+  // 굴절·회절 → 천수·쇄파 이므로 천수식의 입력도 H0' 여야 한다.
+  // H0' 입력란을 비우면 HoPrime = Ho 이므로 종전과 같은 값이 나온다.
+  const Ks = Math.sqrt(1 / (Math.tanh(2*Math.PI*d/Lo) * (1 + 2*2*Math.PI*d/Lo / Math.sinh(2*2*Math.PI*d/Lo))));
+  let H13, Hmax;
+  if (h / Lo >= 0.2) {
+    H13 = Ks * HoPrime;
+    Hmax = 1.8 * Ks * HoPrime;
+  } else {
+    const b0 = 0.028 * Math.pow(HoPrime/Lo, -0.38) * Math.exp(20 * Math.pow(Math.tan(slope_fs), 1.5));
+    const b1 = 0.52 * Math.exp(4.2 * Math.tan(slope_fs));
+    const bmax = Math.max(0.92, 0.32 * Math.pow(HoPrime/Lo, -0.29) * Math.exp(2.4 * Math.tan(slope_fs)));
+    H13 = Math.min(b0*HoPrime + b1*h, bmax*HoPrime, Ks*HoPrime);
+    const b0s = 0.052 * Math.pow(HoPrime/Lo, -0.38) * Math.exp(20 * Math.pow(Math.tan(slope_fs), 1.5));
+    const b1s = 0.63 * Math.exp(3.8 * Math.tan(slope_fs));
+    const bmaxs = Math.max(1.65, 0.53 * Math.pow(HoPrime/Lo, -0.29) * Math.exp(2.4 * Math.tan(slope_fs)));
+    const hb = h + 5 * Math.tan(slope_fs) * H13;
+    Hmax = Math.min(b0s*HoPrime + b1s*hb, bmaxs*HoPrime, 1.8*Ks*HoPrime);
+  }
+
+  // 히어로 카드 - 파고/수심 업데이트
+  document.getElementById('hb_h13').textContent = H13.toFixed(2) + 'm';
+  document.getElementById('hb_hmax').textContent = Hmax.toFixed(2) + 'm';
+  document.getElementById('hb_depth').textContent = h.toFixed(1) + 'm';
+
+  // ===== 3. 피복재 안정질량 (Hudson) =====
+  const Delta = (rho_r - rho_w) / rho_w;
+  const KD_values = {
+    '사석 (Kd=4)': 4.0,
+    'T.T.P (Kd=8)': 8.0,
+    'Xbloc (Kd=16)': 16.0,
+  };
+
+  let armourHTML = `<div style="font-size:0.8em;color:#666;margin-bottom:8px;">
+    설계수심 h=${h.toFixed(1)}m | H1/3=${H13.toFixed(2)}m | Hmax=${Hmax.toFixed(2)}m
+  </div><table>
+    <tr><th>피복재</th><th class="val">Ns</th><th class="val">Dn50 (m)</th><th class="val">M (ton)</th><th class="val">두부 (ton)</th></tr>`;
+
+  const armourResults = {};
+  for (const [name, Kd] of Object.entries(KD_values)) {
+    const Ns = Math.pow(Kd / Math.tan(alpha), 1/3);
+    const Dn50 = H13 / (Delta * Ns);
+    const M = rho_r * Math.pow(Dn50, 3);
+    const M_head = M * 1.5;
+    armourResults[name] = { Ns, Dn50, M, M_head };
+    armourHTML += `<tr><td>${name}</td><td class="val">${Ns.toFixed(2)}</td>
+      <td class="val">${Dn50.toFixed(3)}</td><td class="val">${M.toFixed(2)}</td>
+      <td class="val">${M_head.toFixed(2)}</td></tr>`;
+  }
+  armourHTML += '</table><div style="font-size:0.75em;color:#888;margin-top:6px;">두부: 간부 x1.5 (KDS 4.3.10.1(7))</div>';
+  document.getElementById('result_armour').innerHTML = armourHTML;
+
+  // ===== 4. 마루높이 =====
+  const Rc_upright_basic = 0.6 * H13;
+  const Rc_upright_strict = 1.25 * H13;
+
+  // EurOtop 2018 경사제 — 허용 월파량을 만족하는 마루높이 Rc 를 역산한다.
+  // Tm10 은 위 '주기 정의 환산' 절에서 이미 구했다.
+  // tan α 는 V/H 로 직접 계산한다. Math.tan(Math.atan(V/H)) 로 왕복하면 1:2 에서
+  // 0.49999999999999994 가 되어(브라우저 libm) 정확히 0.5 인 경계 비교가 뒤집힌다 —
+  // 1:2 는 EurOtop 적용범위(1:2~1:4/3)의 경계인데 범위 밖으로 오판돼 유효한 판정을
+  // 판정불가로 만들고 van Gent 참고값까지 잘못 띄운다(codex R2 지적).
+  const tan_alpha = V / H;
+  const xi_m = tan_alpha / Math.sqrt(H13 * 2 * Math.PI / (9.81 * Tm10 * Tm10));
+  // 조도계수 γf — EurOtop Table 6.2.
+  // 표 제목이 "for permeable rubble mound structures with slope of 1:1.5" 이므로
+  // 1:1.5 투수성 사석 경사에서 얻은 시험값이다. 다른 경사에 쓰면 검증범위 밖이다.
+  //
+  // 2026-08-21 수정: 사석 0.55 를 하드코딩하고 있었다. 이 값은 '2층 피복·불투수 코어'
+  // 전용이고, 통상적인 투수성 코어 방파제는 0.40 이다(같은 표). 두 값 사이에서
+  // 월파량이 크게 갈리므로 코어 투수성·피복 층수를 입력받는다.
+  const gfRockRaw = parseFloat((document.getElementById('gf_rock') || {value: '0.55'}).value);
+  const gamma_f_rock = (isFinite(gfRockRaw) && gfRockRaw > 0) ? gfRockRaw : 0.55;
+  const gamma_f_xbloc = 0.44;  // Table 6.2 Xbloc®·CORE-LOC®·Accropode™ II. 0.45 는 XblocPlus 와 혼동한 값이었다
+  const gamma_f_ttp = 0.38;    // Table 6.2 Tetrapods
+  (function () {
+    const el = document.getElementById('gf_note');
+    if (!el) return;
+    const sel = document.getElementById('gf_rock');
+    const label = sel ? sel.options[sel.selectedIndex].text : '';
+    el.innerHTML = '선택: <b>' + label + '</b><br/>'
+      + 'Table 6.2 는 <b>1:1.5 투수성 사석 경사</b> 시험값이므로 다른 경사에서는 검증범위 밖입니다. '
+      + '사석 방파제는 통상 <b>투수성 코어</b>이므로 0.40 이 적절한 경우가 많습니다. '
+      + '0.55(불투수 코어)와 0.40 사이에서 같은 여유고의 월파량이 여러 배 갈립니다.<br/>'
+      + '<span style="color:#888;">Xbloc·CORE-LOC·Accropode II = 0.44, Tetrapods = 0.38 은 '
+      + '표에 값이 하나뿐이라 고정입니다.</span>';
+  })();
+  const q_allow_m3s = q_allow / 1000;   // l/s/m -> m3/s/m
+
+  // 2026-08-21 수정: 종전에는 Eq 5.12(상한식)만 해석적으로 뒤집었다. 실제 EurOtop 값은
+  // Eq 5.10 과 Eq 5.12 중 작은 쪽이므로, 완만한 경사에서는 Eq 5.10 이 지배하는데도
+  // 상한식만 뒤집으면 마루높이를 과소평가한다. 이제 두 식을 함께 만족하는 Rc 를
+  // 이분법으로 찾는다 (q 는 Rc 에 대해 단조감소하므로 해가 유일하다).
+  function calcRc(gamma_f) {
+    if (!(H13 > 0 && q_allow_m3s > 0)) return NaN;
+    const qOf = Rc => eurotopSlopeQ(H13, Rc, tan_alpha, xi_m, gamma_f).q;
+    let lo = 1e-6, hi = Math.max(10 * H13, 1);
+    if (qOf(lo) < q_allow_m3s) return 0;          // 여유고 0 에서도 허용치 이하
+    while (qOf(hi) > q_allow_m3s && hi < 1e4) hi *= 2;
+    // 상한을 넓혀도 허용치 아래로 못 내려가면 해가 없다. 조용히 틀린 값을 내지 않는다.
+    if (!(qOf(hi) <= q_allow_m3s) || !isFinite(qOf(hi))) return NaN;
+    for (let i = 0; i < 200; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (qOf(mid) > q_allow_m3s) lo = mid; else hi = mid;
+    }
+    const Rc = 0.5 * (lo + hi);
+    return isFinite(Rc) ? Rc : NaN;
+  }
+
+  const Rc_rock = calcRc(gamma_f_rock);
+  const Rc_xbloc = calcRc(gamma_f_xbloc);
+  const Rc_ttp = calcRc(gamma_f_ttp);
+
+  // ── van Gent(2025) 참고 마루높이 (사석 경사제 전용) ──────────────────────────
+  // EurOtop 경사제 적용범위(cot α 1.33~2) 밖의 완만경사에서 EurOtop 이 판정불가로
+  // 낼 때, 참고로 병기할 마루높이를 van Gent 식으로 역산한다. 계산·판정에는 넣지
+  // 않는다(참고값). 마찰계수 γf 는 원문 식(3): γf = 1 − 0.7·(Dn50/Hm0)^0.05.
+  // Dn50 은 위 Hudson 절의 사석 값(투과성 코어 rock armour)을 쓴다.
+  const Dn50_rock_vg = (armourResults['사석 (Kd=4)'] || {}).Dn50;
+  const cot_alpha = tan_alpha > 0 ? 1 / tan_alpha : Infinity;
+  // 파형경사 sm-1,0 = 2π·Hm0/(g·Tm-1,0²). 원문 Table 2 정의(이미지 판독, p.11).
+  // xi_m(계산식용, line 969)도 같은 2π 를 쓰므로 ξ = tanα/√sm 로 서로 일관된다.
+  // (2026-08-25 codex R2 지적: pdftotext 가 π 를 떨어뜨려 처음엔 2 로 넣었다.)
+  const sm_vg = (Tm10 > 0 && H13 > 0) ? 2 * Math.PI * H13 / (9.81 * Tm10 * Tm10) : NaN;
+  // 마찰계수 γf — 원문 Eq 3: γf = 1 − 0.7·(Dn50/Hm0)^0.05 (Eq 8·9 보정 cf1=0.7,cf2=0.05).
+  // Eq 11 저파형경사 보정: 0.0006 < sm-1,0 < 0.012 이면 γf 를 키운다(마찰 영향 감소).
+  //   γf,low = γf + 12·(0.012 − sm)·(1 − γf)  (원문 p.11 식(11), 이미지 판독).
+  let gamma_f_vg = (Dn50_rock_vg > 0 && H13 > 0)
+    ? 1 - 0.7 * Math.pow(Dn50_rock_vg / H13, 0.05) : NaN;
+  if (isFinite(gamma_f_vg) && sm_vg > 0.0006 && sm_vg < 0.012)
+    gamma_f_vg = gamma_f_vg + 12 * (0.012 - sm_vg) * (1 - gamma_f_vg);
+  function calcRcVanGent(gamma_f) {
+    if (!(H13 > 0 && q_allow_m3s > 0 && gamma_f > 0)) return NaN;
+    const qOf = Rc => vanGentSlopeQ(H13, Rc, tan_alpha, xi_m, gamma_f).q;
+    let lo = 1e-6, hi = Math.max(10 * H13, 1);
+    if (qOf(lo) < q_allow_m3s) return 0;
+    while (qOf(hi) > q_allow_m3s && hi < 1e4) hi *= 2;
+    if (!(qOf(hi) <= q_allow_m3s) || !isFinite(qOf(hi))) return NaN;
+    for (let i = 0; i < 200; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (qOf(mid) > q_allow_m3s) lo = mid; else hi = mid;
+    }
+    const Rc = 0.5 * (lo + hi);
+    return isFinite(Rc) ? Rc : NaN;
+  }
+  const Rc_vg_rock = calcRcVanGent(gamma_f_vg);
+  // Table 2 결합 데이터셋 범위 — 밖이면 참고값에도 어긋나는 방향(↑높음/↓낮음)을 붙인다.
+  // (cot α 는 발동 조건이라 vgApplicable 로 따로 본다. 나머지는 진단으로 병기한다.)
+  const VG_COT_MIN = 1.5, VG_COT_MAX = 8;
+  const vgApplicable = isFinite(cot_alpha) && cot_alpha >= VG_COT_MIN && cot_alpha <= VG_COT_MAX
+                       && gamma_f_vg > 0;
+  function vanGentRangeBad(Rc) {
+    const bad = [];
+    const chk = (label, val, lo, hi, dp) => {
+      if (!isFinite(val)) return;
+      if (val < lo)      bad.push(label + '=' + val.toFixed(dp) + '↓');
+      else if (val > hi) bad.push(label + '=' + val.toFixed(dp) + '↑');
+    };
+    if (Rc > 0) chk('Rc/Hm0', Rc / H13, 0.33, 2.85, 2);
+    chk('h/Hm0', h / H13, 0.57, 11.2, 2);
+    chk('sm-1,0', sm_vg, 0.006, 0.046, 4);
+    chk('ξm-1,0', xi_m, 0.61, 19.7, 2);   // Table 2 surf-similarity 범위 (codex R2)
+    if (Dn50_rock_vg > 0) chk('Dn50/Hm0', Dn50_rock_vg / H13, 0.12, 0.89, 2);
+    return bad;
+  }
+
+  // ========================================================================
+  // 월파량 비교 함수 (Goda 1975 = Li 2023 재현 / EurOtop 2018)
+  // ========================================================================
+
+  // (1) Li (2023) — 전역 overtoppingLi2023() 을 그대로 쓴다.
+  //     종전에는 이 자리에 같은 식을 한 벌 더 적어 두었고, 노모그램 오버레이에도
+  //     또 한 벌이 있었다. 세 벌이 따로 놀면 한쪽만 고쳐지므로 하나로 합쳤다.
+
+  // (2) EurOtop 2018 — 구조형식별로 서로 다른 식을 쓴다.
+  //
+  // 2026-08-21 수정: 종전에는 직립벽 식(Eq 7.5) 하나로 경사제(사석·Xbloc·TTP)까지 계산하고
+  // γf 만 곱해 넣었다. EurOtop 의 경사제 식은 형태 자체가 다르다. 게다가 같은 파일 안에서
+  // 마루높이 역산(calcRc)은 경사제 식(Eq 5.12)을 쓰고 있어, 마루높이와 월파량이 서로
+  // 다른 식에서 나오는 상태였다.
+  //
+  // 출처: EurOtop (2018). breakwater 패키지 문서(10장)에 수록된 식과 대조 확인했다.
+  //   Eq 5.10 / 5.12        경사제(rubble mound)
+  //   Eq 7.5 / 7.7 / 7.8    직립벽(vertical), 쇄파 여부와 여유고로 분기
+
+  // 경사제: 설계식 Eq 5.12, 상한은 Eq 5.13. 둘 중 작은 값을 쓴다.
+  //
+  // 2026-08-21 재수정: 처음에는 평균값식(Eq 5.10 계수 0.023/2.7, Eq 5.11 계수 0.09/1.5)을
+  // 넣고 상한을 'Eq 5.12' 로 잘못 표기했다. EurOtop 은 설계·안전평가에는 평균값이 아니라
+  // 평균+1표준편차인 Eq 5.12/5.13 을 쓰라고 권고한다. 이 도구는 설계용이므로 설계식을 기본으로 한다.
+  // (Deltares coastal structures toolbox 도 기본값을 설계식으로 두고 best_fit 옵션으로 평균값을 낸다.)
+  function eurotopSlopeQ(Hm0, Rc, tanAlpha, xi, gamma_f,
+                         gamma_b = 1.0, gamma_beta = 1.0, gamma_v = 1.0, gamma_star = 1.0,
+                         mode = 'design') {
+    if (!(Hm0 > 0 && Rc > 0 && tanAlpha > 0 && xi > 0)) return {q: 0, q_star: 0, eq: '—'};
+    const k = EUROTOP_SLOPE[mode] || EUROTOP_SLOPE.design;
+    const q1 = (k.c4 / Math.sqrt(tanAlpha)) * gamma_b * xi
+             * Math.exp(-Math.pow(k.c1 * Rc / (xi * Hm0 * gamma_b * gamma_f * gamma_beta * gamma_v), 1.3));
+    const q2 = k.c2 * Math.exp(-Math.pow(k.c3 * Rc / (Hm0 * gamma_f * gamma_beta * gamma_star), 1.3));
+    const q_star = Math.min(q1, q2);
+    return {q: q_star * Math.sqrt(9.81 * Math.pow(Hm0, 3)), q_star,
+            eq: q1 <= q2 ? k.name : k.nameMax};
+  }
+
+  /* ── van Gent, van Marrewijk, Mares-Nasarre (2025) 경사제 월파 참고식 ─────────
+     J. Coastal & Hydraulic Structures 5:48.
+
+       q* = q/√(g·Hm0³)
+       Eq 8 (쇄파, plunging):     q* = 6.8·tanα·exp[−5.0·(Rc−0.4·Hm0swell)/(γf·γb·γv·γβ·ξm-1,0·Hm0)]
+       Eq 9 (비쇄파, 상한):       q* = 0.8·tanα·exp[−2.5·(Rc−0.4·Hm0swell)/(γf·γb·γv·γβ·(ξm-1,0)^0.24·Hm0)]
+       q = min(Eq8, Eq9)   — Eq 9 가 상한(TAW 제방식과 같은 plunging·surging 구조)
+
+     원문의 cot⁻¹α = 1/cot α = tanα 다. 이 도구의 경사제에는 berm·마루벽·경사파·swell 이
+     없으므로 γb=γv=γβ=1, Hm0swell=0 이다. 남는 것은 마찰계수 γf 뿐이다.
+
+     **EurOtop 6.5(경사 무관 surging식)를 개량해 경사각·파형경사를 명시적으로 넣은 식이다.**
+     도구의 EurOtop 경사제 적용범위(cot α 1.33~2)가 판정불가로 내는 완만경사(cot 3·4)를,
+     이 식은 시험범위 1.5 ≤ cot α ≤ 8 안에서 산정할 수 있다.
+
+     **계산에는 쓰지 않고 참고값으로만 병기한다**. 채택하려면 별도 산정식이라
+     교차검증 경로가 한 벌 더 생긴다.
+     rock-armoured·투과성 코어 시험이므로 사석 행에만 적용한다 — 콘크리트 이형블록
+     (Xbloc·T.T.P)은 γf 정의(Dn50 기반)와 시험 대상이 달라 그대로 쓸 수 없다. */
+  function vanGentSlopeQ(Hm0, Rc, tanAlpha, xi, gamma_f) {
+    if (!(Hm0 > 0 && Rc > 0 && tanAlpha > 0 && xi > 0 && gamma_f > 0))
+      return {q: 0, q_star: 0, eq: '—'};
+    const qb = 6.8 * tanAlpha * Math.exp(-5.0 * Rc / (gamma_f * xi * Hm0));                    // Eq 8 쇄파
+    const qn = 0.8 * tanAlpha * Math.exp(-2.5 * Rc / (gamma_f * Math.pow(xi, 0.24) * Hm0));    // Eq 9 비쇄파 상한
+    const q_star = Math.min(qb, qn);
+    return {q: q_star * Math.sqrt(9.81 * Math.pow(Hm0, 3)), q_star,
+            eq: qb <= qn ? 'Eq 8(쇄파)' : 'Eq 9(비쇄파)'};
+  }
+
+  // 직립벽: EurOtop 결정도(그림 7.2)를 그대로 따른다.
+  //
+  // 2026-08-21 재수정 세 가지:
+  //  (1) 전면 지반의 영향 판정을 되살렸다. h/Hm0 > 4 면 Eq 7.1. 처음에는 "방파제는 전면
+  //      지반이 늘 있다"는 이유로 뺐는데, EurOtop 의 기준은 지반의 존재가 아니라
+  //      지반이 파에 영향을 주는가다.
+  //  (2) 쇄파 판별식에서 계수 1.35 를 뺐다. 원전 판별식은 h²/(Hm0·Lm-1,0) < 0.23 이다.
+  //      1.35 를 곱한 값을 0.23 과 비교하면 비충격 영역이 과도하게 넓어진다
+  //      (Hm0=4.6 T=10 h=12 Rc=2.76 에서 충격이어야 할 조건을 비충격으로 판정, -11%).
+  //  (3) 낮은 여유고 경계를 Rc/Hm0 < 0.91 에서 원전값 1.35 로 바로잡았다.
+  // Hm0deep 은 Step 1(전빈 영향 판정)에만 쓴다. 나머지 계산은 전부 전면 Hm0 이다.
+  // 호출부는 심해 설계파고 Ho 를 넘긴다(필수 입력이라 늘 값이 있다).
+  // 넘어오지 않으면 전면값으로 대체하는데, 그 경우 판정이 원문과 어긋나므로
+  // deepFallback 을 세워 호출부가 경고할 수 있게 한다.
+  function eurotopVerticalQ(Hm0, Rc, h, Tm10, Hm0deep) {
+    if (!(Hm0 > 0 && Rc > 0 && h > 0 && Tm10 > 0)) return {q: 0, q_star: 0, eq: '—'};
+    const deepFallback = !(Hm0deep > 0);
+    const Hdeep = deepFallback ? Hm0 : Hm0deep;
+    const Lm10 = 9.81 * Tm10 * Tm10 / (2 * Math.PI);   // 심해 파장
+    const sm10 = Hm0 / Lm10;
+    const Rc_H = Rc / Hm0;
+    const breakParam = h * h / (Hm0 * Lm10);           // 원전 판별식
+    let q_star, eq;
+    // EurOtop §7.3.2 Step 1 은 "영향 있는 전빈인가" 를 묻고 §1.4.6 을 가리킨다.
+    // §1.4.6: "Deep water is considered if h/Hm0 deep > 4 … the wave height **at deep water**".
+    // 2026-08-23 수정: 종전에는 전면파고로 나눴다. 천수·쇄파로 전면파고가 작아지면
+    // 비율이 커져 "심해(영향 없음)" 로 오판하고 Eq 7.1 을 고른다 — 월파량 과소평가다.
+    // (Hm0toe=1.5, Hm0deep=6.5, h=7, Rc=1.5, T=10 에서 12.980 대 33.122 ℓ/s/m, 2.6배)
+    if (h / Hdeep > 4) {                               // 전빈 영향 없음 (심해)
+      q_star = 0.047 * Math.exp(-Math.pow(2.35 * Rc_H, 1.3));
+      eq = 'Eq 7.1';
+    } else if (breakParam >= 0.23) {                   // 비쇄파(비충격)
+      q_star = 0.05 * Math.exp(-2.78 * Rc_H);
+      eq = 'Eq 7.5';
+    } else if (Rc_H < 1.35) {                          // 충격 + 낮은 여유고
+      q_star = 0.011 * Math.sqrt(Hm0 / (h * sm10)) * Math.exp(-2.2 * Rc_H);
+      eq = 'Eq 7.7';
+    } else {                                           // 충격 + 보통 여유고
+      q_star = 0.0014 * Math.sqrt(Hm0 / (h * sm10)) * Math.pow(Rc_H, -3);
+      eq = 'Eq 7.8';
+    }
+    return {q: q_star * Math.sqrt(9.81 * Math.pow(Hm0, 3)), q_star, eq, breakParam, deepFallback};
+  }
+
+  // 각 Rc 케이스에 대해 Goda 1975(Li 2023)·EurOtop 비교
+  // 해저경사 — Li(2023) 의 계수 선택(>1/30 급경사 / ≤1/30 완경사)에 쓰인다.
+  // 2026-08-21 수정: 종전에는 1/40 하드코딩이라 현장이 1:10~1:20 이어도 항상 완경사
+  // 계수를 골랐다(CODEX 재현: 실제 203.81 대 코드 215.79 ℓ/s/m, +5.87% 과대).
+  const seabedDenomRaw = parseFloat((document.getElementById('seabed_slope') || {value: '40'}).value);
+  const seabedDenom = (isFinite(seabedDenomRaw) && seabedDenomRaw > 0) ? seabedDenomRaw : 40;
+  const tan_theta_seabed = 1.0 / seabedDenom;
+  const seabedSteep = tan_theta_seabed > 1.0/30.0;
+  // 경계 민감도를 보이기 위한 반대쪽 계수 대표값 (계수 세트가 두 벌뿐이라 대표값으로 충분하다).
+  const tan_theta_alt = seabedSteep ? 1.0/40.0 : 1.0/10.0;
+  (function () {
+    const el = document.getElementById('seabed_note');
+    if (!el) return;
+    el.innerHTML = 'Li(2023) 은 해저경사를 <b>&gt;1/30 (급경사)</b> / <b>&le;1/30 (완경사)</b> 두 벌 계수로만 '
+      + '나눕니다. 원본 Goda 노모그램도 1:10 과 1:30 두 장뿐이므로 그 사이는 보간하지 않습니다.<br/>'
+      + '현재 1:' + seabedDenom + ' &rarr; <b>' + (seabedSteep ? '급경사(&gt;1/30)' : '완경사(&le;1/30)')
+      + '</b> 계수를 적용합니다. 아래 월파량 표에 반대쪽 계수 값을 함께 표시합니다.';
+  })();
+
+  /* ── Hofland et al. (2017) 전면 Tm-1,0 참고 추정 ───────────────────────────
+     Coastal Engineering 123:21-28, doi:10.1016/j.coastaleng.2017.02.005
+     수식은 원문을
+     이미지로 판독해 옮겼다 — pdftotext 는 지수·아래첨자를 뭉갠다.
+
+       h̃ = (h_t / Hm0,o) · (cot θ / 100)^0.2                              … 식 (3)
+       Tm-1,0,t / Tm-1,0,o = 1 + 6·exp(−4h̃) + exp(−h̃)          장파정      … 식 (4)
+                           = 1 + 6·exp(−6h̃) + 0.25·exp(−0.75h̃)  단파정     … 식 (5)
+       적용한계(완경사 조건): θ · Tm-1,0,o · √(g/Hm0,o) < 0.62             … 식 (6)
+
+     Hm0,o 의 정의에 주의한다. 원문은 "전빈 바깥쪽, 수심유도 쇄파가 일어나지 않는
+     위치의 offshore spectral wave height" 라고만 규정하며, 그것이 지역 심해설계파
+     자체라고도 ks·kr 적용 전 값이라고도 말하지 않는다. 여기서는 **Ho 를 그 대용으로
+     쓴다고 가정**한다. 굴절·회절이 뚜렷해 전빈 입구 파고가 Ho 와 크게 다르면 이
+     추정도 그만큼 어긋난다 — 0.8Ho 면 장파정이 11.90 → 11.00 s, 1.2Ho 면 12.90 s 다.
+     또 Ho 입력은 KDS 심해설계파 제원의 H1/3 이고 원문은 Hm0 를 요구한다. 심해에서
+     둘이 가깝다는 근사이며, ±5% 면 장파정이 11.66~12.14 s 로 흔들린다.
+
+     **계산에는 쓰지 않는다.** 원식의 시험 범위가 35 ≤ cot α ≤ 250 이고, 그 밖에서는
+     어긋나는 방향까지 알려져 있다 — Lashley et al.(2022) NHESS 22:1-22.
+       부록 C: "they tend to over- and underestimate Tm-1,0,toe for steep
+                (cot α < 35) and very gentle slopes (cot α > 250), respectively"
+       본문 §3.1: "should not be applied outside of this range"
+     이 하나로 두 갈래 보고가 정리된다. van der Meer et al.(2024) JCHS 4:35 §2.5 가
+     "1:30 은 맞지 않는다" 고 한 것은 cot 30 < 35 로 **시험범위 밖**이고, Lashley 가
+     네덜란드 Wadden(1:500 급)에서 평균오차 −55% 를 보고한 것은 cot > 250 쪽이다.
+     서로 모순되는 관측이 아니라 같은 그림의 양 끝이다. Nguyen et al.(2020)도
+     1:250 보다 완만한 전빈에서 같은 과소 경향을 보고했다.
+     따라서 범위 안에서는 값을 보이고, 밖에서는 감추고 방향만 알린다. */
+  /* 천해인데 전면 Tm-1,0 을 모르면 EurOtop 은 판정하지 않는다 (2026-08-25 사용자 결정).
+     비어 있으면 심해 환산값(T1/3 × 0.973993)이 그대로 들어가는데, 그 값은 알려진
+     방향으로 짧다 — 첫 사례에서 9.16 s 는 Hofland 단파정 10.03 s 보다 8.7%,
+     장파정 11.90 s 보다 23.0% 짧고, 월파량은 주기에 거의 선형 비례하므로 같은 비율로
+     과소평가된다. 그 값으로 마루높이까지 역산하면 과소한 마루높이가 설계 산출물이
+     된다. 모르는 값을 아는 척 채우지 않고 「판정불가」로 낸다(Li 적용범위 처리와 같은 관례).
+     전빈 영향이 없는 심해(h/Hm0,deep > 4)에서는 환산값이 그대로 유효하므로 판정한다. */
+  // 경계는 EurOtop §1.4.6 분기와 같은 방향이어야 한다. 그쪽은 h/Hm0,deep > 4 만
+  // 심해로 보므로 정확히 4 는 전빈 영향 쪽이다. 여기서도 <= 4 를 게이트에 넣는다.
+  const toeUnknownShallow = !Tm10ToeGiven && Ho > 0 && (h / Ho) <= 4;
+
+  const HOFLAND_COT_MIN = 35, HOFLAND_COT_MAX = 250;   // 원식의 시험 전빈 경사 범위
+  const Tm10Deep = T13 * R_TM10_T13;
+  const hoflandRef = (function () {
+    const Hdeep = Ho;                       // 전빈 입구 파고의 대용 (위 가정 참조)
+    const cot = seabedDenom;                // 전빈 경사 1:N 의 N
+    if (!(h > 0 && Hdeep > 0 && cot > 0 && Tm10Deep > 0)) return null;
+    const hTilde = (h / Hdeep) * Math.pow(cot / 100, 0.2);
+    const rLong  = 1 + 6 * Math.exp(-4 * hTilde) + Math.exp(-hTilde);
+    const rShort = 1 + 6 * Math.exp(-6 * hTilde) + 0.25 * Math.exp(-0.75 * hTilde);
+    const theta  = Math.atan(1 / cot);      // 전빈 경사각 (라디안)
+    const mild   = theta * Tm10Deep * Math.sqrt(9.81 / Hdeep);
+    // 시험범위 밖이면 값을 내지 않는다. 어긋나는 방향은 알려져 있으므로 그것만 알린다.
+    const slopeBias = cot < HOFLAND_COT_MIN ? '과대'
+                    : (cot > HOFLAND_COT_MAX ? '과소' : null);
+    return { hTilde, rLong, rShort, mild, cot, slopeBias,
+             usable: slopeBias === null && mild < 0.62,
+             Tlong: Tm10Deep * rLong, Tshort: Tm10Deep * rShort };
+  })();
+
+  (function () {
+    const el = document.getElementById('tm10_toe_note');
+    if (!el || !hoflandRef) return;
+    const H = hoflandRef;
+    const f = (x, n = 2) => x.toFixed(n);
+    // 증폭이 사실상 없는 심해 조건에서는 표를 늘어놓지 않는다.
+    const negligible = H.rLong < 1.05;
+
+    let body;
+    if (H.slopeBias) {
+      // 시험범위 밖 — 숫자를 보이면 사용자가 그대로 입력란에 옮긴다. 감춘다.
+      body = '<b style="color:#c0392b;">판정불가 — 이 식의 적용범위 밖입니다.</b><br/>'
+        + '원식은 전빈 경사 <b>1:' + HOFLAND_COT_MIN + ' ~ 1:' + HOFLAND_COT_MAX + '</b> 시험에 기반합니다. '
+        + '현재 1:' + H.cot + ' 는 그 범위 밖이고, 이 방향에서는 전면 주기를 <b>' + H.slopeBias + '평가</b>하는 '
+        + '것으로 알려져 있어 추정치를 표시하지 않습니다.<br/>'
+        + '<span style="color:#888;">근거: Lashley et al. (2022) NHESS 22:1-22 — 부록 C 가 급경사(cot&lt;35)는 과대, '
+        + '매우 완만한 경사(cot&gt;250)는 과소로 어긋난다고 적고, 본문 &sect;3.1 이 '
+        + '"should not be applied outside of this range" 라고 못 박습니다. '
+        + 'van der Meer et al.(2024)의 1:30 불일치 지적과 Wadden(1:500급) 과소 보고가 이 하나로 설명됩니다.</span>';
+    } else if (H.mild >= 0.62) {
+      body = '<b style="color:#c0392b;">판정불가 — 완경사 조건 [식 6] 을 벗어납니다.</b><br/>'
+        + '&theta;&middot;T<sub>m-1,0,o</sub>&middot;&radic;(g/H<sub>m0,o</sub>) = <b>' + f(H.mild, 3) + '</b> &ge; 0.62. '
+        + '원식은 완경사에서 생기는 구속장파를 전제하므로 이 조건 밖에서는 추정치를 표시하지 않습니다.';
+    } else {
+      body = 'h&#771; = (h/H<sub>m0,o</sub>)&middot;(cot&theta;/100)<sup>0.2</sup> = '
+        + '(' + f(h) + '/' + f(Ho) + ')&middot;(' + H.cot + '/100)<sup>0.2</sup> = <b>' + f(H.hTilde, 3) + '</b>'
+        + ' <span style="color:#888;">[식 3]</span><br/>'
+        + (negligible
+            ? '&rarr; 증폭 없음 (비 ' + f(H.rLong, 3) + '배). 전빈이 깊어 심해 환산값을 그대로 써도 됩니다.'
+            : '&rarr; 장파정 <b>&times;' + f(H.rLong, 3) + '</b> = <b>' + f(H.Tlong) + ' s</b> <span style="color:#888;">[식 4]</span>'
+              + ' &nbsp;/&nbsp; 단파정 &times;' + f(H.rShort, 3) + ' = <b>' + f(H.Tshort) + ' s</b> <span style="color:#888;">[식 5]</span>'
+              + ' &nbsp;(심해 ' + f(Tm10Deep) + ' s)<br/>'
+              + '<span style="color:#888;">실해역은 방향 분산이 있어 단파정에 가깝고, 장파정 쪽이 주기가 길어 '
+              + '월파량 측면에서 보수적입니다.</span>')
+        + '<br/>적용한계 [식 6] = <b>' + f(H.mild, 3) + '</b> &lt; 0.62 &mdash; 완경사 조건을 만족하고, '
+        + '전빈 경사 1:' + H.cot + ' 도 시험범위(1:' + HOFLAND_COT_MIN + '~1:' + HOFLAND_COT_MAX + ') 안입니다.'
+        + '<div style="margin-top:6px;color:#8a6d3b;">&#9888; H<sub>m0,o</sub> 자리에 심해 설계파고 Ho 를 '
+        + '넣었습니다. 원문은 이 값을 <b>전빈 바깥·수심유도 쇄파가 없는 위치의 스펙트럼 파고</b>로 정의할 뿐 '
+        + '지역 심해설계파와 같다고 규정하지 않습니다. 굴절·회절이 뚜렷해 전빈 입구 파고가 Ho 와 다르면 '
+        + '추정도 그만큼 달라집니다(0.8Ho 면 ' + f(Tm10Deep * (1 + 6*Math.exp(-4*H.hTilde/0.8) + Math.exp(-H.hTilde/0.8))) + ' s 부근). '
+        + '또 Ho 는 H<sub>1/3</sub> 이고 원식은 H<sub>m0</sub> 를 요구합니다 — 심해에서 가깝다는 근사입니다.</div>';
+    }
+
+    el.innerHTML += '<div style="margin-top:8px;padding:8px;border-left:3px solid #2d6a4f;background:#f4f9f6;">'
+      + '<b>전면 T<sub>m-1,0</sub> 참고 추정 — Hofland et al. (2017)</b>'
+      + '<span style="color:#c0392b;"> · 계산에는 쓰지 않았습니다</span><br/>'
+      + body
+      + '<div style="margin-top:6px;color:#888;">채택하려면 위 입력란에 직접 넣으십시오. '
+      + '천해에서 이 칸이 비어 있으면 EurOtop 열은 <b>판정불가</b>로 처리합니다.</div>'
+      + '</div>';
+  })();
+
+  // type 으로 EurOtop 식을 가른다. 직립제는 7장, 경사제는 5장 식을 쓴다.
+  const overtopCases = [
+    {name:'직립제 (기본, Rc=0.6Hs)', type:'vertical', Rc: Rc_upright_basic, gamma_f: 1.0},
+    {name:'직립제 (월파억제, Rc=1.25Hs)', type:'vertical', Rc: Rc_upright_strict, gamma_f: 1.0},
+    {name:'경사제 (사석)', type:'slope', Rc: Rc_rock, gamma_f: gamma_f_rock},
+    {name:'경사제 (Xbloc)', type:'slope', Rc: Rc_xbloc, gamma_f: gamma_f_xbloc},
+    {name:'경사제 (T.T.P)', type:'slope', Rc: Rc_ttp, gamma_f: gamma_f_ttp},
+  ];
+
+  const q_allow_m3 = q_allow / 1000.0;  // l/s/m -> m3/s/m
+
+  // ===== 적용범위 게이트 =====
+  // 범위 밖에서 나온 값은 외삽이므로 OK/NG 판정과 마루높이 채택에서 제외한다.
+  //
+  // EurOtop 2018 §6.3: 사석 경사제용 Eq 6.5(평균)/6.6(설계)의 적용범위는 1:2 ~ 1:4/3 이다.
+  //   원문 "for steep slopes 1:2 to 1:4/3"
+  const slopeOutOfRange = (tan_alpha < 0.5 || tan_alpha > 0.75);
+  //
+  // Li(2023) Table 4: CLASH 추출자료 627건의 무차원 변수 범위.
+  //   ht/Hs0 -0.75~17.02 · Rc/Hs0 0~2.44 · sop 0.012~0.08 · tanθ 1/10~1/1000
+  // sop 하한은 논문이 공표한 Total 행 값 0.012 를 쓴다. 개별 자료행에 0.0045·0.005 가
+  // 보이지만 그 쪽으로 범위를 넓히는 것은 논문이 보증한 범위를 벗어난 확장이다.
+  function liOutOfRange(Rc) {
+    const L0i = 9.81 * T13 * T13 / (2 * Math.PI);
+    const sop = HoPrime / L0i, rh = h / HoPrime, rR = Rc / HoPrime;
+    const bad = [];
+    if (!(rh >= -0.75 && rh <= 17.02))   bad.push('h/H0\'=' + rh.toFixed(2));
+    if (!(rR >= 0 && rR <= 2.44))        bad.push('Rc/H0\'=' + rR.toFixed(2));
+    if (!(sop >= 0.012 && sop <= 0.08)) bad.push('sop=' + sop.toFixed(4));
+    if (!(tan_theta_seabed >= 1/1000 && tan_theta_seabed <= 1/10))
+      bad.push('해저경사 1:' + (1/tan_theta_seabed).toFixed(0));
+    return bad;
+  }
+
+  // ── van Gent 참고 마루높이 표시 결정 (한 곳에서 정해 모든 소비 지점에 쓴다) ────
+  // EurOtop 이 경사제 적용범위 밖이라 판정불가일 때만, 그리고 전면 Tm-1,0 이 있어야
+  // 한다(van Gent 의 ξm-1,0 도 전면 Tm-1,0 을 쓰므로 없으면 함께 판정불가다).
+  // 참고값이므로 판정(validQ)에는 넣지 않는다. 사석 행 전용.
+  const vgRefShow = !toeUnknownShallow && slopeOutOfRange && vgApplicable
+                    && isFinite(Rc_vg_rock) && Rc_vg_rock > 0;
+  const vgRefBad = vgRefShow ? vanGentRangeBad(Rc_vg_rock) : [];
+  // 종합표·단면도에 쓰는 짧은 표기
+  const vgRefTag = vgRefShow
+    ? 'van Gent 2025 참고 Rc≈' + Rc_vg_rock.toFixed(2) + ' m'
+      + (vgRefBad.length ? ' (범위 밖: ' + vgRefBad.join(', ') + ')' : '')
+    : '';
+
+  let overHTML = `<div style="font-size:0.8em;color:#666;margin-bottom:10px;line-height:1.6;">
+    조건: h=${h.toFixed(1)}m, 해저경사 1:${seabedDenom}, 허용 q=${q_allow} l/s/m<br/>
+    ${toeUnknownShallow ? `<div style="margin:6px 0;padding:8px;border-left:3px solid #c0392b;background:#fdf3f2;color:#c0392b;">
+      <b>&#9888; EurOtop 열은 판정불가입니다 — 전면 T<sub>m-1,0</sub> 이 비어 있습니다.</b>
+      <div style="font-weight:400;color:#666;margin-top:4px;">
+        전빈 영향이 있는 수심입니다(h/H<sub>m0,deep</sub>=${(h/Ho).toFixed(2)} &le; 4). 이때 전면
+        T<sub>m-1,0</sub> 은 저주파 에너지 때문에 심해 환산값 ${Tm10Deep.toFixed(2)} s 보다 길어지며,
+        그 환산값을 그대로 쓰면 월파량이 <b>과소평가</b>됩니다(주기에 거의 선형 비례).
+        그 값으로 마루높이를 역산하면 과소한 마루높이가 나오므로, EurOtop 열과
+        EurOtop 역산 마루높이를 판정에서 제외했습니다.
+        위 <b>전면 T<sub>m-1,0</sub></b> 입력란에 값을 넣으면 다시 판정합니다.
+      </div></div>` : ''}
+    <b>식마다 넘기는 값이 다릅니다</b> —
+    Li 2023: 환산심해파고 H<sub>0</sub>&prime;=${HoPrime.toFixed(2)}m${HoPrimeAssumed ? ' <span style="color:#c0392b;">(Ho 그대로, ks·kr=1 가정)</span>' : ''} · T<sub>1/3</sub>=${T13.toFixed(2)}s |
+    EurOtop: 전면 H<sub>m0</sub>=${H13.toFixed(2)}m · T<sub>m-1,0</sub>=${Tm10.toFixed(2)}s
+    ${`<span style="color:#888;">(전빈 영향 판정은 §1.4.6 에 따라 <b>심해파고</b> 기준 —
+         h/H<sub>m0,deep</sub>=${(h / Ho).toFixed(2)}, 기준 4
+         ${h / Ho > 4 ? '초과 → 심해' : '이하 → 전빈 영향 있음'}. 환산심해파고가 아니라
+         H<sub>o</sub>=${Ho.toFixed(2)}m 를 쓴다. 심해에서 H<sub>1/3</sub>&asymp;H<sub>m0</sub>
+         로 보는 근사이며, 경계 부근에서는 어느 쪽으로도 갈릴 수 있다.
+         ${(1 / tan_theta_seabed) < 10
+           ? `<b style="color:#c0392b;">전빈 경사 1:${(1 / tan_theta_seabed).toFixed(0)} 은 &sect;1.4.6 의
+              상한 1:10 보다 급합니다 — 원문은 이 경우 전빈이 아니라 <b>구조물의 일부</b>로 보라고 합니다.</b>`
+           : ((1 / tan_theta_seabed) > 50
+             ? `Step 1 은 경사에도 의존합니다(&quot;horizontal or really sloping (1:50 and steeper)&quot;).
+                현재 1:${(1 / tan_theta_seabed).toFixed(0)} 은 수평에 가까워, 비율 판정만으로는 단정하기 어렵습니다.`
+             : '')})</span>`}
+  </div>
+  <table>
+    <tr>
+      <th>구조형식</th>
+      <th class="val">Rc (m)</th>
+      <th class="val">Goda 1975<br/>(Li 2023 재현)</th>
+      <th class="val">EurOtop 2018<br/>(국제)</th>
+      <th class="val">판정</th>
+    </tr>`;
+
+  const overResults = [];
+  for (const c of overtopCases) {
+    // Goda 1975 노모그램(Li 2023)은 **직립제 전용**이다.
+    // 경사제 행에서는 EurOtop 만 유효하므로 Goda 열은 '직립제 전용' 으로 표시한다.
+    const vertical = (c.type === 'vertical');
+    // 2026-08-21 수정: Li(2023) 에 전면 H13 을 넘기고 있었다. 논문 Table 2 는
+    //   "Hs0' = ks·kr·Hs0 (Equivalent significant offshore wave height).
+    //    ks and kr are coefficients of wave diffraction and refraction.
+    //    Hs0' is written as Hs0 just for the sake of simplicity."
+    // 라고 명시한다. 즉 논문이 Hs0 로 적은 것은 전부 환산심해파고 H0' 이고,
+    // 천수·쇄파를 거친 전면 파고가 아니다. 그래서 HoPrime(환산심해파고 입력란 값,
+    // 비어 있으면 Ho)을 넘긴다. 같은 값이 H13 천수·쇄파 계산의 입력이기도 하다.
+    const liRes = vertical ? overtoppingLi2023(HoPrime, T13, h, c.Rc, tan_theta_seabed) : null;
+    // 해저경사 계수는 1/30 을 경계로 두 벌뿐이다. 경계 근처에서 어느 쪽을 골랐는지가
+    // 결과를 좌우하므로 반대쪽 계수 값도 함께 보인다 (보간값은 만들지 않는다).
+    const liAlt = vertical ? overtoppingLi2023(HoPrime, T13, h, c.Rc, tan_theta_alt) : null;
+    const eurRes = vertical
+      // Step 1 판정에는 **심해파고 Ho** 를 넘긴다. 환산심해파고 H0' 는 굴절·회절
+      // 계수 ks·kr 이 곱해진 값이라 원문의 Hm0,deep 과 다르다 — kd·kr=0.5 면
+      // 비율이 두 배가 되어 분기가 뒤집힌다(CODEX 반례).
+      // Ho 는 위에서 > 0 을 확인하고 조기 종료하므로 여기서는 늘 유효하다.
+      ? eurotopVerticalQ(H13, c.Rc, h, Tm10, Ho)
+      : eurotopSlopeQ(H13, c.Rc, tan_alpha, xi_m, c.gamma_f);
+    const li = liRes ? liRes.q : null;
+    const eur = eurRes.q;
+
+    // 적용범위 밖 값은 판정에 넣지 않는다 (외삽값으로 OK/NG 를 내면 안 된다).
+    const liBad = vertical ? liOutOfRange(c.Rc) : [];
+    const eurBad = (!vertical && slopeOutOfRange) || toeUnknownShallow;
+    const validQ = [];
+    if (li  !== null && liBad.length === 0)  validQ.push(li);
+    if (eur !== null && !eurBad)             validQ.push(eur);
+    // 경사제 Rc 는 허용치를 만족하도록 역산한 값이라 q 가 허용치에 정확히 수렴한다.
+    // 이분법 잔차 때문에 마지막 자리에서 넘어 NG 로 뒤집히는 것을 막는다.
+    const ok = validQ.length ? (Math.max(...validQ) <= q_allow_m3 * (1 + 1e-6)) : null;
+    overResults.push({name: c.name, Rc: c.Rc, li, eur, ok});
+
+    const fmt = v => (v*1000).toFixed(2);  // m3/s/m -> l/s/m
+    const na = '<td class="val" style="color:#bbb;">직립제 전용</td>';
+    overHTML += `<tr>
+      <td>${c.name}</td>
+      <td class="val">${c.Rc.toFixed(2)}</td>
+      ${vertical ? `<td class="val">${fmt(li)} l/s/m${liRes.corrected ? '<br/><span style="font-size:0.8em;color:#888;">Eq.9 보정</span>' : ''}${
+        liAlt ? `<br/><span style="font-size:0.76em;color:#888;">(비채택 참고) ${seabedSteep ? '완경사' : '급경사'} 계수면 ${fmt(liAlt.q)}</span>` : ''}${
+        liBad.length ? '<br/><span style="font-size:0.8em;color:#c0392b;">적용범위 밖<br/>' + liBad.join(', ') + '</span>' : ''}</td>` : na}
+      <td class="val">${fmt(eur)} l/s/m<br/><span style="font-size:0.8em;color:#888;">${eurRes.eq}</span>${
+        (!vertical && (tan_alpha < 0.5 || tan_alpha > 0.75))
+          ? '<br/><span style="font-size:0.8em;color:#c0392b;">적용범위 밖 (Eq 6.5/6.6 은 1:2~1:4/3)</span>' : ''}${
+        (c.name === '경사제 (사석)' && vgRefShow)
+          ? '<br/><span style="font-size:0.8em;color:#2c6fbb;">van Gent 2025 참고 마루높이 Rc&asymp;' + Rc_vg_rock.toFixed(2) + ' m'
+            + '<br/><span style="color:#888;">(' + vanGentSlopeQ(H13, Rc_vg_rock, tan_alpha, xi_m, gamma_f_vg).eq + ', 참고값 — 판정 제외)'
+            + (vgRefBad.length ? '<br/>범위 밖: ' + vgRefBad.join(', ') : '') + '</span></span>' : ''}${
+        toeUnknownShallow
+          ? '<br/><span style="font-size:0.8em;color:#c0392b;">판정 제외 — 전면 T<sub>m-1,0</sub> 미입력</span>' : ''}</td>
+      <td class="val">${ok === null
+        ? '<span style="color:#c0392b;font-weight:600;">판정불가<br/><span style="font-size:0.8em;font-weight:400;">적용범위 밖</span></span>'
+        : `<span class="${ok?'ok':'ng'}">${ok?'OK':'NG'}</span>`}</td>
+    </tr>`;
+  }
+  overHTML += `</table>
+  <details style="margin-top:8px;"><summary style="cursor:pointer;font-size:0.8em;color:#0f3460;font-weight:600;">&#9888; 두 값을 대등 비교 금지 · 파고 정의·적용범위 설명 펼치기</summary>
+  <div style="font-size:0.76em;color:#888;margin-top:6px;line-height:1.5;">
+    <b>두 값을 대등한 비교로 읽지 마세요.</b>
+    각 식이 요구하는 파고·주기의 정의가 다르고, 이 도구는 정의에 맞게 <b>서로 다른 값</b>을 넘깁니다:
+    Goda 1975(Li 2023) = <b>환산심해파고</b> H<sub>0</sub>&prime;·T<sub>1/3</sub>,
+    EurOtop = 전면 H<sub>m0</sub>·T<sub>m-1,0</sub>.<br/>
+    ${HoPrimeAssumed
+      ? `<b style="color:#c0392b;">${HoPrimeInvalid
+           ? `환산심해파고 입력값(${HoPrimeStr})이 0 이하이거나 숫자가 아니어서 무시하고`
+           : '환산심해파고 입력란이 비어 있어'} 심해파고 Ho=${Ho.toFixed(2)} m 를
+         그대로 H<sub>0</sub>&prime; 로 쓰고 있습니다</b> — 즉 굴절·회절 계수를
+         k<sub>s</sub>&middot;k<sub>r</sub>=1 로 가정한 것입니다.
+         실제 k<sub>s</sub>&middot;k<sub>r</sub> 이 0.8 이면 월파량이 약 3.3배 과대,
+         1.2 면 약 58% 과소가 됩니다. 굴절·회절이 뚜렷한 지점에서는
+         <b>환산심해파고 H<sub>0</sub>&prime; 입력란</b>에 값을 넣으십시오
+         (Ho 입력란에 환산값을 넣지 마십시오 &mdash; Ho 는 설계파 제원 그대로여야 합니다).`
+      : `환산심해파고 H<sub>0</sub>&prime;=${HoPrime.toFixed(2)} m 를 입력란에서 받아
+         천수·쇄파 계산(H<sub>1/3</sub>)과 Li 식에 함께 적용했습니다.
+         심해파고 Ho=${Ho.toFixed(2)} m 는 설계파 제원으로만 표시합니다.`}<br/>
+    EurOtop 이 요구하는 전면 H<sub>m0</sub> 자리에는 H<sub>1/3</sub> 를 그대로 씁니다
+    (천해 쇄파 시 10~15% 차이).<br/>
+    <b>구조형식과 식의 짝</b>: Goda 1975 노모그램은 <b>직립제 전용</b>이라
+    경사제 3행에서는 계산하지 않고 <span style="color:#bbb;">직립제 전용</span> 으로 표시합니다.
+    경사제는 EurOtop 2018 설계식 Eq 5.12 / 5.13(상한), 직립제는 Eq 7.1 / 7.5 / 7.7 / 7.8 을 쓰며
+    적용된 식 번호를 셀 아래에 적었습니다.<br/>
+    <b>경사제 적용범위</b>: EurOtop 6장은 사석 경사제용으로 Eq 6.5(평균)/6.6(설계)을 제시하며
+    적용범위를 <b>1:2 ~ 1:4/3</b> 로 명시합니다. 이 범위 밖(1:3, 1:4 등)의 값은 외삽이므로
+    설계에 그대로 쓰지 마십시오. 또한 조도계수 &gamma;<sub>f</sub> 표(Table 6.2)는
+    <b>1:1.5 투수성 사석 경사</b> 시험값입니다. 현재 사석 &gamma;<sub>f</sub>=<b>${gamma_f_rock.toFixed(2)}</b>
+    를 쓰고 있으며 입력에서 바꿀 수 있습니다(통상적인 투수성 코어 방파제는 0.40).
+    경사제의 Rc 는 허용 월파량을 만족하도록 EurOtop 을 역산해 정한 값이므로,
+    같은 EurOtop 으로 평가하면 허용치와 같아지는 것이 정상입니다.<br/>
+    <b>van Gent 등(2025) 참고 마루높이</b>: EurOtop 이 경사제 적용범위 밖(cot&alpha;&gt;2)이라
+    판정불가일 때, 사석 행에 한해 van Gent, van Marrewijk, Mares-Nasarre (2025) JCHS 5:48
+    식(Eq 8&middot;9, 시험범위 1.5&le;cot&alpha;&le;8)으로 역산한 마루높이를 <b>참고로만</b>
+    병기합니다. EurOtop 6.5(경사 무관 surging식)를 경사각&middot;파형경사 의존으로 개량한
+    <b>별도 산정식</b>이라 이 도구는 계산&middot;판정에 넣지 않습니다(rock armour&middot;투과성
+    코어 전제, &gamma;<sub>f</sub>=1&minus;0.7&middot;(Dn50/Hm0)<sup>0.05</sup>).
+    전면 T<sub>m-1,0</sub> 이 있어야 병기합니다(van Gent 도 &xi;<sub>m-1,0</sub> 을 씁니다).
+    콘크리트 이형블록(Xbloc&middot;T.T.P)에는 적용하지 않습니다.<br/>
+    <b>적용범위 주의</b>: Li(2023)는 h/H<sub>0</sub>&prime; &lt; 0.6 에서 Eq.(9) 천해 보정을 적용합니다.
+    <b>EurOtop 은 설계식(Eq 5.12/5.13, 7.x)을 씁니다</b> — 평균값식(Eq 5.10/5.11)이 아니라
+    평균+1표준편차 값입니다. 경사제 마루높이도 같은 설계식을 역산해 정합니다.<br/>
+    <b>파고·주기 환산</b>: EurOtop 은 전면 H<sub>m0</sub>·T<sub>m-1,0</sub> 를 요구합니다.
+    주기는 KDS 64 10 10 &sect;4.3.1.3 참고 식 (4.3-18) 표준스펙트럼에서 유도한
+    T<sub>m-1,0</sub>/T<sub>1/3</sub>=0.973993 으로 환산해 넣습니다
+    (같은 스펙트럼의 T<sub>p</sub>/T<sub>1/3</sub>=1.136219 이므로, EurOtop 이 제시하는
+    T<sub>p</sub>=1.1&middot;T<sub>m-1,0</sub> 을 T<sub>1/3</sub> 에 그대로 적용하면 안 됩니다).
+    파고는 전면 H<sub>m0</sub> 자리에 H<sub>1/3</sub> 를 그대로 쓰며, 천해 쇄파 조건에서
+    둘이 10~15% 벌어집니다. 편차가 큰 경우 수리모형실험 검증을 권장합니다.
+  </div></details>`;
+
+  document.getElementById('result_overtopping').innerHTML = overHTML;
+
+  // 현재 설계 조건을 전역에 저장 (노모그램 오버레이용)
+  // 노모그램의 가로축은 h/H0' 이고 세로축은 q/√(2g·H0'³) 이므로, 오버레이에도
+  // 전면 H13 이 아니라 환산심해파고 HoPrime 을 넘겨야 계산값과 그림이 같은 좌표계에 놓인다.
+  window.__design_state = {
+    HoPrime: HoPrime, T: T13, h: h, Rc: Rc_upright_basic, tan_theta: tan_theta_seabed,
+    // EurOtop 이 받는 전면 주기. 오버레이는 쓰지 않지만 회귀시험이 환산 계수를
+    // 표시값(소수 둘째 자리)이 아니라 원시값으로 검증하는 데 쓴다.
+    Tm10: Tm10
+  };
+  // 열린 노모그램 오버레이를 실시간 갱신
+  if (typeof refreshOverlayIfVisible === 'function') refreshOverlayIfVisible();
+
+  // 마루높이는 법정 근거(KDS)와 허용 월파량 역산값을 나란히 보인다.
+  // KDS 64 45 20 §4.4.1(1): 설계조위 + 0.6·H1/3 이상. (2): 월파 적극 억제 시 1.25·H1/3.
+  // §4.4.3(1): 경사제 마루높이는 §4.4.1 직립제에 준하여 결정한다.
+  // 최종 채택은 설계자의 판단이므로 이 도구는 한쪽을 고르지 않는다.
+  // EurOtop 역산 마루높이를 채택할 수 없는 사유는 둘이다. 어느 쪽이든 표시는 같아야
+  // 한다 — 월파표에서만 판정을 막고 여기를 빠뜨리면 "판정은 못 하지만 그 높이로 그린
+  // 도면은 준다" 가 되어 오히려 위험하다(2026-08-25 codex R2 지적).
+  const eurRcUnusable = slopeOutOfRange || toeUnknownShallow;
+  const eurRcReason = slopeOutOfRange ? '외삽' : '전면 T<sub>m-1,0</sub> 미입력';
+  // vgRef: 사석 행에서만 넘기는 van Gent 참고 마루높이(참고값이라 채택 불가 표시는 유지).
+  const vgRefCellHTML = vgRefShow
+    ? `<br/><span style="font-size:0.78em;color:#2c6fbb;">van Gent 2025 참고 Rc&asymp;${Rc_vg_rock.toFixed(2)} · EL.+${(design_wl+Rc_vg_rock).toFixed(2)}`
+      + (vgRefBad.length ? ' <span style="color:#888;">(범위 밖: ' + vgRefBad.join(', ') + ')</span>' : '')
+      + '</span>' : '';
+  const eurCell = (Rc, vgRef = '') => eurRcUnusable
+    ? `<td class="val" style="color:#c0392b;">${Rc.toFixed(2)} <span style="font-size:0.8em;">(${eurRcReason})</span><br/>
+       <span style="font-size:0.78em;">+${(design_wl+Rc).toFixed(2)} · 채택 불가</span>${vgRef}</td>`
+    : `<td class="val">${Rc.toFixed(2)}<br/><span style="font-size:0.82em;color:#666;">EL. +${(design_wl+Rc).toFixed(2)}</span>${vgRef}</td>`;
+  const kdsCell = (Rc) =>
+    `<td class="val">${Rc.toFixed(2)}<br/><span style="font-size:0.82em;color:#666;">EL. +${(design_wl+Rc).toFixed(2)}</span></td>`;
+  const dash = '<td class="val" style="color:#bbb;">&mdash;</td>';
+
+  let crestHTML = `<table>
+    <tr><th>구조형식</th>
+        <th class="val">Rc — KDS 규정<br/><span style="font-weight:400;font-size:0.8em;">§4.4.1 (법정 근거)</span></th>
+        <th class="val">Rc — 허용 월파량 역산<br/><span style="font-weight:400;font-size:0.8em;">EurOtop (보조 검토)</span></th>
+        <th>근거</th></tr>
+    <tr><td>직립제 (기본)</td>${kdsCell(Rc_upright_basic)}${dash}
+      <td><span class="tag tag-blue">KDS §4.4.1(1) 0.6&times;H1/3</span></td></tr>
+    <tr><td>직립제 (월파억제)</td>${kdsCell(Rc_upright_strict)}${dash}
+      <td><span class="tag tag-blue">KDS §4.4.1(2) 1.25&times;H1/3</span></td></tr>
+    <tr><td>경사제 (사석)</td>${kdsCell(Rc_upright_basic)}${eurCell(Rc_rock, vgRefCellHTML)}
+      <td><span class="tag tag-blue">KDS §4.4.3&rarr;§4.4.1</span> <span class="tag tag-green">EurOtop q&le;${q_allow}</span></td></tr>
+    <tr><td>경사제 (Xbloc)</td>${kdsCell(Rc_upright_basic)}${eurCell(Rc_xbloc)}
+      <td><span class="tag tag-blue">KDS §4.4.3&rarr;§4.4.1</span> <span class="tag tag-green">EurOtop</span></td></tr>
+    <tr><td>경사제 (T.T.P)</td>${kdsCell(Rc_upright_basic)}${eurCell(Rc_ttp)}
+      <td><span class="tag tag-blue">KDS §4.4.3&rarr;§4.4.1</span> <span class="tag tag-green">EurOtop</span></td></tr>
+  </table>
+  <div style="font-size:0.78em;color:#888;margin-top:8px;line-height:1.55;">
+    <b>법정 근거는 KDS 열입니다.</b> KDS 64 45 20 §4.4.3(1)은 경사제 마루높이를
+    &ldquo;§4.4.1 직립제에 준하여 결정&rdquo;하도록 규정하므로, 경사제 3행의 KDS 값은
+    직립제 기본식(0.6&times;H<sub>1/3</sub>)을 적용한 것입니다.
+    EurOtop 열은 허용 월파량 관점의 <b>보조 검토값</b>이며, 최종 채택은 설계자가 판단합니다.
+    KDS 64 10 10 §4.3.6.2(1)은 &ldquo;월파량이 중요한 경우에는 수리모형실험으로 산정하여야 한다&rdquo;고
+    규정합니다.${slopeOutOfRange ? `<br/><b style="color:#c0392b;">현재 경사는 EurOtop Eq 6.5/6.6 의
+    적용범위(1:2~1:4/3) 밖이므로 역산값을 설계에 채택할 수 없습니다.</b>` : ''}
+  </div>`;
+  document.getElementById('result_crest').innerHTML = crestHTML;
+
+  // ===== 5. 케이슨 안정성 (Goda) =====
+  const hc = Rc_upright_basic;
+  const h_acc = d;
+  const Bm = 10;
+  const rho_w_kg = rho_w * 1000;
+
+  // Goda 파압계수
+  const L = Lo * Math.tanh(2*Math.PI*h/Lo);  // 간이 파장
+  const a1 = 0.6 + 0.5 * Math.pow(4*Math.PI*h/L / Math.sinh(4*Math.PI*h/L), 2);
+  const a2_1 = (h + 5*Math.tan(slope_fs)*H13 - d) / (3*(h + 5*Math.tan(slope_fs)*H13)) * Math.pow(Hmax/d, 2);
+  const a2_2 = 2*d/Hmax;
+  const a2 = Math.min(a2_1, a2_2);
+  const a3 = 1 - h_acc/h * (1 - 1/Math.cosh(2*Math.PI*h/L));
+
+  const eta_star = 0.75 * 2 * Hmax;  // beta=0, lambda1=1
+  const p1 = (0.5 * 2) * (a1 + a2) * rho_w_kg * 9.81 * Hmax;
+  const p3 = a3 * p1;
+  const p4 = eta_star > hc ? p1 * (1 - hc/eta_star) : 0;
+  const pu = 0.5 * 2 * a1 * a3 * rho_w_kg * 9.81 * Hmax;
+
+  // 소요 폭
+  const Pc = 0.3, rho_c = 2400, rho_fill = 1800;
+  const Pf = 1 - Pc;
+  const m_acc = hc*(Pf*rho_fill + Pc*rho_c) + h_acc*(Pf*(rho_fill-rho_w_kg) + Pc*(rho_c-rho_w_kg));
+  const B_sliding = 2*SF*p1*(hc+h_acc)*0.5 / (mu*(2*m_acc*9.81 - pu));  // simplified
+  const P_horiz = 0.5*(p1+p3)*h_acc + 0.5*(p1+p4)*Math.min(eta_star, hc);
+  const B_slide = 2*SF*P_horiz / (mu*(2*m_acc*9.81 - pu));
+
+  const Mp = 1/6*(2*p1+p3)*h_acc*h_acc + 0.5*(p1+p4)*h_acc*Math.min(eta_star,hc) + 1/6*(p1+2*p4)*Math.min(eta_star,hc)**2;
+  const B_turn = Math.sqrt(SF*Mp / (0.5*m_acc*9.81 - 2/3*0.5*pu));
+  const B_req = Math.max(B_slide, B_turn);
+
+  // 안전율 검증
+  const W_caisson = (rho_c*Pc + rho_fill*Pf) * B_req * (hc + h_acc) * 9.81;
+  const U_force = 0.5 * pu * B_req;
+  const SF_s = mu * (W_caisson - U_force) / P_horiz;
+  const Mu_force = 2/3 * U_force * B_req;
+  const SF_t = (W_caisson * B_req/2 - Mu_force) / Mp;
+
+  const crest_el = design_wl + hc;
+
+  let caissonHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div>
+        <h4 style="font-size:0.85em;margin-bottom:8px;">Goda 파압</h4>
+        <table>
+          <tr><td>p1 (정수면)</td><td class="val">${(p1/1000).toFixed(2)} kPa</td></tr>
+          <tr><td>p3 (저면)</td><td class="val">${(p3/1000).toFixed(2)} kPa</td></tr>
+          <tr><td>p4 (상부)</td><td class="val">${(p4/1000).toFixed(2)} kPa</td></tr>
+          <tr><td>pu (양압력)</td><td class="val">${(pu/1000).toFixed(2)} kPa</td></tr>
+          <tr><td>eta* (작용높이)</td><td class="val">${eta_star.toFixed(2)} m</td></tr>
+        </table>
+      </div>
+      <div>
+        <h4 style="font-size:0.85em;margin-bottom:8px;">안정성 검토</h4>
+        <table>
+          <tr><td>소요 폭 B</td><td class="val">${B_req.toFixed(2)} m</td></tr>
+          <tr><td>마루높이</td><td class="val">EL. +${crest_el.toFixed(2)} m</td></tr>
+          <tr><td>수평력 P</td><td class="val">${(P_horiz/1000).toFixed(1)} kN/m</td></tr>
+          <tr><td>양압력 U</td><td class="val">${(U_force/1000).toFixed(1)} kN/m</td></tr>
+          <tr><td>자중 W</td><td class="val">${(W_caisson/1000).toFixed(1)} kN/m</td></tr>
+          <tr><td>활동 SF</td><td class="val"><span class="${SF_s>=SF?'ok':'ng'}">${SF_s.toFixed(3)} ${SF_s>=SF?'OK':'NG'}</span></td></tr>
+          <tr><td>전도 SF</td><td class="val"><span class="${SF_t>=SF?'ok':'ng'}">${SF_t.toFixed(3)} ${SF_t>=SF?'OK':'NG'}</span></td></tr>
+        </table>
+      </div>
+    </div>
+    <div style="font-size:0.72em;color:#888;margin-top:8px;">단면 형상은 아래 <b>단면도</b>에서 확인하십시오.</div>`;
+  document.getElementById('result_caisson').innerHTML = caissonHTML;
+
+  // ===== 6. 구조형식 비교 =====
+  const ar = armourResults;
+  let compHTML = `<table>
+    <tr><th>구조형식</th><th class="val">피복재 Dn50(m)</th><th class="val">소요질량(t)</th>
+      <th class="val">Rc(m)</th><th class="val">마루(EL.)</th><th class="val">케이슨B(m)</th><th>판정</th></tr>
+    ${['사석 (Kd=4)','T.T.P (Kd=8)','Xbloc (Kd=16)'].map((key, i) => {
+      const nm = ['경사제 (사석)','경사제 (T.T.P)','경사제 (Xbloc)'][i];
+      const rc = [Rc_rock, Rc_ttp, Rc_xbloc][i];
+      // 마루높이 표와 같은 게이트를 적용한다. 여기만 빠뜨리면 적용범위 밖 값이
+      // 종합표·단면도·그래프를 통해 다시 '채택값' 처럼 쓰인다.
+      // 사석 행에는 van Gent 참고 마루높이도 병기한다(참고값이라 채택 불가는 유지).
+      // 배너뿐 아니라 표 행 자체에 남아야 표만 잘라 캡처해도 참고값이 따라간다.
+      const vgRow = (i === 0 && vgRefShow)
+        ? `<br/><span style="font-size:0.76em;color:#2c6fbb;">${vgRefTag}</span>` : '';
+      const rcCell = eurRcUnusable
+        ? `<td class="val" style="color:#c0392b;">${rc.toFixed(2)}<br/><span style="font-size:0.78em;">${slopeOutOfRange ? '외삽' : '판정불가'}</span></td>
+           <td class="val" style="color:#c0392b;">+${(design_wl+rc).toFixed(2)}<br/><span style="font-size:0.78em;">채택 불가</span>${vgRow}</td>`
+        : `<td class="val">${rc.toFixed(2)}</td><td class="val">+${(design_wl+rc).toFixed(2)}${vgRow}</td>`;
+      const tag = eurRcUnusable
+        ? `<span class="tag" style="background:#fdecea;color:#c0392b;">Hudson + EurOtop ${slopeOutOfRange ? '적용범위 밖' : '판정불가'}</span>`
+        : '<span class="tag tag-green">Hudson+EurOtop</span>';
+      return `<tr><td>${nm}</td><td class="val">${ar[key].Dn50.toFixed(3)}</td>
+        <td class="val">${ar[key].M.toFixed(1)}</td>${rcCell}
+        <td class="val">-</td><td>${tag}</td></tr>`;
+    }).join('')}
+    <tr class="highlight"><td>직립제 (케이슨)</td><td class="val">-</td><td class="val">-</td>
+      <td class="val">${Rc_upright_basic.toFixed(2)}</td><td class="val">+${crest_el.toFixed(2)}</td>
+      <td class="val">${B_req.toFixed(1)}</td>
+      <td><span class="tag tag-red">Goda SF=${Math.min(SF_s,SF_t).toFixed(2)}</span></td></tr>
+  </table>`;
+  // 경사제 마루높이가 적용범위 밖이면 종합표·단면도 어디서든 같은 경고를 보인다.
+  // 단면도를 캡처해 검토서에 넣는 사용이 흔하므로 도면 쪽에도 반드시 표시한다.
+  const bannerBox = (inner) =>
+    `<div style="margin:10px 0;padding:10px 14px;background:#fdecea;border-left:4px solid #c0392b;
+       border-radius:6px;font-size:0.82em;line-height:1.6;">${inner}</div>`;
+  const kdsFallback =
+    `법정 근거는 KDS 64 45 20 §4.4.3&rarr;§4.4.1 (0.6&times;H<sub>1/3</sub> = ${Rc_upright_basic.toFixed(2)} m,
+     EL. +${(design_wl+Rc_upright_basic).toFixed(2)})이며, 월파량이 중요하면
+     KDS 64 10 10 §4.3.6.2(1)에 따라 수리모형실험으로 산정해야 합니다.`;
+  const outOfRangeBanner = slopeOutOfRange
+    ? bannerBox(
+        `<b style="color:#c0392b;">&#9888; 경사제 마루높이는 EurOtop 적용범위 밖의 외삽값입니다 &mdash; 설계 채택 불가</b><br/>
+         EurOtop 2018 Eq 6.5/6.6 의 적용범위는 <b>1:2 ~ 1:4/3</b> 인데 현재 경사는
+         1:${(1/tan_alpha).toFixed(2)} 입니다. 이 도면·표의 경사제 마루높이를 그대로 쓰지 마십시오.
+         ${vgRefShow
+           ? `<br/><span style="color:#2c6fbb;">참고: van Gent 등(2025) 식(시험범위 1.5&le;cot&alpha;&le;8)으로
+              역산한 사석 경사제 마루높이는 <b>Rc&asymp;${Rc_vg_rock.toFixed(2)} m (EL.+${(design_wl+Rc_vg_rock).toFixed(2)})</b> 입니다
+              &mdash; 별도 산정식의 <b>참고값</b>이며 이 도구의 채택값이 아닙니다`
+              + (vgRefBad.length ? ' (범위 밖: ' + vgRefBad.join(', ') + ')' : '') + '.</span>'
+           : ''}
+         ${kdsFallback}`)
+    : (toeUnknownShallow
+        ? bannerBox(
+            `<b style="color:#c0392b;">&#9888; 경사제 마루높이는 판정불가입니다 &mdash; 전면 T<sub>m-1,0</sub> 미입력</b><br/>
+             전빈 영향이 있는 수심(h/H<sub>m0,deep</sub>=${(h/Ho).toFixed(2)} &le; 4)인데 구조물 전면
+             T<sub>m-1,0</sub> 이 비어 있습니다. 이 마루높이는 심해 환산값 ${Tm10Deep.toFixed(2)} s 로
+             EurOtop 을 역산한 값이라 <b>과소</b>할 수 있습니다(전면 주기가 길어지면 월파량이
+             거의 선형으로 늘어납니다). 이 도면·표의 경사제 마루높이를 그대로 쓰지 마십시오.
+             위 <b>전면 T<sub>m-1,0</sub></b> 입력란에 값을 넣으면 다시 판정합니다.<br/>${kdsFallback}`)
+        : '');
+  document.getElementById('result_compare').innerHTML = outOfRangeBanner + compHTML;
+  const secWarn = document.getElementById('section_warn');
+  if (secWarn) secWarn.innerHTML = outOfRangeBanner;
+
+  // ===== 단면도 =====
+  const slopeParts = slopeStr.split(':').map(Number);
+  const drawParams = {
+    // 경사제
+    hc_rubble: Rc_rock, h_acc_rubble: d - hb_mound > 0 ? d : h - hb_mound,
+    hb_mound, B_crest: 5.5, slopeV: slopeParts[0], slopeH: slopeParts[1],
+    Dn50_armour: ar['사석 (Kd=4)'].Dn50, M_armour: ar['사석 (Kd=4)'].M,
+    design_wl, seabed,
+    // 경사제 마루높이를 채택할 수 없으면 **도면 자체에** 적는다. 화면 배너는 도면을
+    // 캡처해 가면 따라가지 않는다. 안 되는 것은 안 된다고 도면에 남아야 설계자가
+    // 다른 근거를 찾는다 (2026-08-25 사용자 지시 · codex R3 지적).
+    rcUnusable: eurRcUnusable,
+    rcUnusableReason: slopeOutOfRange
+      ? 'EurOtop 적용범위 밖 (외삽)'
+      : '전면 Tm-1,0 미입력 — 과소 가능',
+    // van Gent(2025) 참고 마루높이도 도면에 남긴다. 채택값이 아니라 참고값이므로
+    // 채택 불가 밴드는 유지하고 그 아래에 파란 줄로 병기한다. vgRefTag 에는 적용범위
+    // 밖 표기까지 들어 있어 도면만 캡처해도 범위 이탈이 따라간다(codex R2 지적).
+    vgRefText: vgRefShow ? (vgRefTag + ' · 참고값') : null,
+    // 케이슨
+    hc_caisson: Rc_upright_basic, h_acc_caisson: d,
+    B_caisson: B_req, p1, p3, p4, pu, SF_s, SF_t, SF, eta_star,
+  };
+  drawCrossSections(drawParams);
+
+  // ===== 차트 생성 =====
+  drawCharts(ar, Rc_rock, Rc_ttp, Rc_xbloc, Rc_upright_basic, design_wl,
+             p1, p3, p4, pu, hc, h_acc, eta_star, surge, slr_m, AHHW,
+             eurRcUnusable ? drawParams.rcUnusableReason : null);
+}
+
+// 차트 인스턴스 저장
+let charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); } }
+
+function drawCharts(ar, Rc_rock, Rc_ttp, Rc_xbloc, Rc_upright, dwl,
+                    p1, p3, p4, pu, hc, h_acc, eta_star, surge, slr_m, AHHW,
+                    rcUnusableReason = null) {
+  // CDN 지연 로드 후 그래프만 다시 그릴 수 있도록 인자를 보관한다.
+  window.__lastChartArgs = Array.prototype.slice.call(arguments);
+  // Chart.js 가 없으면(오프라인 + 로컬 파일 부재) 그래프만 건너뛰고 계산은 계속한다.
+  if (typeof Chart === 'undefined') {
+    ['chart_armour', 'chart_crest', 'chart_pressure'].forEach(id => {
+      const c = document.getElementById(id);
+      if (c && c.parentNode && !c.parentNode.querySelector('.chart-missing')) {
+        const d = document.createElement('div');
+        d.className = 'chart-missing';
+        d.style.cssText = 'padding:10px 14px;background:#fff3cd;border-left:4px solid #f0ad4e;'
+          + 'border-radius:6px;font-size:0.82em;line-height:1.6;margin:8px 0;';
+        d.innerHTML = '&#9888; 그래프 라이브러리(Chart.js)를 불러오지 못해 이 그래프만 표시하지 못합니다. '
+          + '같은 폴더의 <code>chart.umd.min.js</code> 가 있는지 확인하십시오. '
+          + '<b>계산 결과와 표는 정상입니다.</b>';
+        c.parentNode.insertBefore(d, c);
+      }
+    });
+    return;
+  }
+  // 여기까지 왔다면 Chart 가 있다 — 앞서 남긴 부재 경고를 지운다.
+  document.querySelectorAll('.chart-missing').forEach(el => el.remove());
+
+  const colors = { rock: '#2196F3', ttp: '#FF9800', xbloc: '#FF5722', caisson: '#4CAF50' };
+
+  // (1) 피복재 소요질량 비교
+  destroyChart('chart_armour');
+  charts['chart_armour'] = new Chart(document.getElementById('chart_armour'), {
+    type: 'bar',
+    data: {
+      labels: ['사석', 'T.T.P', 'Xbloc'],
+      datasets: [{
+        label: '간부 (ton)',
+        data: [ar['사석 (Kd=4)'].M, ar['T.T.P (Kd=8)'].M, ar['Xbloc (Kd=16)'].M],
+        backgroundColor: [colors.rock, colors.ttp, colors.xbloc],
+        borderRadius: 4,
+      }, {
+        label: '두부 (ton)',
+        data: [ar['사석 (Kd=4)'].M_head, ar['T.T.P (Kd=8)'].M_head, ar['Xbloc (Kd=16)'].M_head],
+        backgroundColor: [colors.rock+'88', colors.ttp+'88', colors.xbloc+'88'],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { title: { display: true, text: '피복재 소요질량 비교 (ton)', font: { size: 13 } } },
+      scales: { y: { beginAtZero: true, title: { display: true, text: 'ton' } } }
+    }
+  });
+
+  // (2) 마루높이 비교
+  destroyChart('chart_crest');
+  const crests = [
+    { label: '직립제\n(0.6Hs)', rc: Rc_upright, color: colors.caisson },
+    { label: '사석', rc: Rc_rock, color: colors.rock },
+    { label: 'T.T.P', rc: Rc_ttp, color: colors.ttp },
+    { label: 'Xbloc', rc: Rc_xbloc, color: colors.xbloc },
+  ];
+  charts['chart_crest'] = new Chart(document.getElementById('chart_crest'), {
+    type: 'bar',
+    data: {
+      labels: crests.map(c => c.label),
+      datasets: [{
+        label: '설계조위 (DL)',
+        data: crests.map(() => dwl),
+        backgroundColor: '#90caf944',
+        borderColor: '#1565C0',
+        borderWidth: 1,
+        borderRadius: 4,
+      }, {
+        label: 'Rc (m)',
+        data: crests.map(c => c.rc),
+        backgroundColor: crests.map(c => c.color),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        // 경사제 세 막대는 EurOtop 역산값이다. 채택할 수 없는 상태면 제목에 적는다 —
+        // 그래프만 떼어 붙여도 그 사실이 따라가야 한다.
+        title: { display: true, font: { size: 13 },
+                 color: rcUnusableReason ? '#c0392b' : undefined,
+                 text: rcUnusableReason
+                   ? ['마루높이 비교 (m, DL 기준)',
+                      '경사제 3종은 설계 채택 불가 — ' + rcUnusableReason]
+                   : '마루높이 비교 (m, DL 기준)' } },
+      scales: { x: { stacked: true }, y: { stacked: true, title: { display: true, text: 'EL. (m)' } } }
+    }
+  });
+
+  // (3) Goda 파압 분포도
+  destroyChart('chart_pressure');
+  const p_max = Math.max(p1, p3, p4, pu) / 1000;
+  const levels_y = [eta_star, hc, 0, -h_acc];
+  const labels_y = [`eta*=${eta_star.toFixed(1)}m`, `hc=${hc.toFixed(1)}m`, '정수면 (0)', `저면 -${h_acc.toFixed(1)}m`];
+  charts['chart_pressure'] = new Chart(document.getElementById('chart_pressure'), {
+    type: 'line',
+    data: {
+      labels: ['p4 (상부)', 'p1 (정수면)', 'p1 (정수면)', 'p3 (저면)'],
+      datasets: [{
+        label: '수평파압 (kPa)',
+        data: [p4/1000, p1/1000, p1/1000, p3/1000],
+        borderColor: '#e74c3c',
+        backgroundColor: '#e74c3c22',
+        fill: true,
+        tension: 0,
+        pointRadius: 5,
+        pointBackgroundColor: '#e74c3c',
+      }, {
+        label: '양압력 pu (kPa)',
+        data: [0, 0, pu/1000, pu/1000],
+        borderColor: '#3498db',
+        backgroundColor: '#3498db22',
+        fill: true,
+        tension: 0,
+        pointRadius: 5,
+        pointBackgroundColor: '#3498db',
+        borderDash: [5, 5],
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { title: { display: true, text: 'Goda 파압 분포 (kPa)', font: { size: 13 } } },
+      scales: { y: { title: { display: true, text: 'kPa' } } }
+    }
+  });
+
+  // (4) 설계조위 구성
+  destroyChart('chart_wl');
+  charts['chart_wl'] = new Chart(document.getElementById('chart_wl'), {
+    type: 'bar',
+    data: {
+      labels: ['설계조위 구성'],
+      datasets: [{
+        label: 'AHHW (천문조)',
+        data: [AHHW],
+        backgroundColor: '#1565C0',
+        borderRadius: 4,
+      }, {
+        label: '폭풍해일',
+        data: [surge],
+        backgroundColor: '#e74c3c',
+        borderRadius: 4,
+      }, {
+        label: '해수면상승',
+        data: [slr_m],
+        backgroundColor: '#FF9800',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { title: { display: true, text: '설계조위 구성 (m, DL 기준)', font: { size: 13 } } },
+      scales: { x: { stacked: true, title: { display: true, text: 'm' } }, y: { stacked: true } }
+    }
+  });
+}
+
+// ===== 단면도 그리기 =====
+function drawCrossSections(params) {
+  drawRubbleMound(params);
+  drawCaisson(params);
+}
+
+
+/* 도면 위쪽에 "채택 불가" 띠를 찍는다. 화면 배너는 도면을 캡처해 가면
+   따라가지 않으므로, 도면 자체에도 같은 표시를 남긴다. */
+function stampUnusable(ctx, W, reason) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(192,57,43,0.92)';
+  ctx.fillRect(0, 0, W, 22);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('이 마루높이는 설계에 채택 불가 — ' + (reason || ''), W / 2, 15);
+  ctx.restore();
+}
+
+function drawRubbleMound(p) {
+  const cv = document.getElementById('cv_rubble');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // 좌표 변환: 실제 → 캔버스
+  const totalH = p.hc_rubble + p.h_acc_rubble + p.hb_mound + 2;
+  const slopeRun = p.slopeH / p.slopeV;
+  const totalW_real = p.B_crest + 2 * slopeRun * (p.hc_rubble + p.h_acc_rubble) + 2 * slopeRun * p.hb_mound + 20;
+  const scale = Math.min((W - 40) / totalW_real, (H - 60) / totalH);
+  const ox = W / 2;  // 중심
+  const seabed_y = H - 30;
+  const toX = (x) => ox + x * scale;
+  const toY = (y) => seabed_y - y * scale;
+
+  // 색상
+  const COL = {
+    core: '#d4a574', armour: '#8B7355', filter: '#c4a882',
+    water: '#4fc3f788', seabed: '#5a4a3a', mound: '#9e8e7e',
+    toe: '#7a6a5a', crest: '#888', sky: '#e8f4fd',
+  };
+
+  // 해저면
+  ctx.fillStyle = COL.seabed;
+  ctx.fillRect(0, seabed_y, W, H - seabed_y);
+
+  // 마운드
+  const mnd_top = p.hb_mound;
+  const mnd_hw = p.B_crest / 2 + slopeRun * (p.hc_rubble + p.h_acc_rubble) + 8;
+  ctx.fillStyle = COL.mound;
+  ctx.beginPath();
+  ctx.moveTo(toX(-mnd_hw - slopeRun * mnd_top), toY(0));
+  ctx.lineTo(toX(-mnd_hw), toY(mnd_top));
+  ctx.lineTo(toX(mnd_hw), toY(mnd_top));
+  ctx.lineTo(toX(mnd_hw + slopeRun * mnd_top), toY(0));
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#6a5a4a'; ctx.lineWidth = 1; ctx.stroke();
+
+  // 코어 (내부)
+  const bh = mnd_top;  // base height (mound top)
+  const armH = p.hc_rubble + p.h_acc_rubble;
+  const armT = p.Dn50_armour * 2 * 1.5;  // 피복층 두께 (2층)
+  const coreHW_top = p.B_crest / 2 - 0.3;
+  const coreHW_bot = coreHW_top + (armH - armT) * slopeRun;
+
+  ctx.fillStyle = COL.core;
+  ctx.beginPath();
+  ctx.moveTo(toX(-coreHW_bot), toY(bh));
+  ctx.lineTo(toX(-coreHW_top), toY(bh + armH - armT));
+  ctx.lineTo(toX(coreHW_top), toY(bh + armH - armT));
+  ctx.lineTo(toX(coreHW_bot), toY(bh));
+  ctx.closePath();
+  ctx.fill();
+
+  // 피복층 (외부)
+  const armHW_top = p.B_crest / 2;
+  const armHW_bot = armHW_top + armH * slopeRun;
+
+  ctx.fillStyle = COL.armour;
+  ctx.beginPath();
+  ctx.moveTo(toX(-armHW_bot), toY(bh));
+  ctx.lineTo(toX(-armHW_top), toY(bh + armH));
+  ctx.lineTo(toX(armHW_top), toY(bh + armH));
+  ctx.lineTo(toX(armHW_bot), toY(bh));
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#5a4a3a'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // 코어 다시 그리기 (피복층 위에)
+  ctx.fillStyle = COL.core;
+  ctx.beginPath();
+  ctx.moveTo(toX(-coreHW_bot), toY(bh + 0.5));
+  ctx.lineTo(toX(-coreHW_top), toY(bh + armH - armT));
+  ctx.lineTo(toX(coreHW_top), toY(bh + armH - armT));
+  ctx.lineTo(toX(coreHW_bot), toY(bh + 0.5));
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#b09070'; ctx.lineWidth = 0.5; ctx.stroke();
+
+  // Toe (사석)
+  const toeW = 3, toeH = 2;
+  ctx.fillStyle = COL.toe;
+  ctx.fillRect(toX(-armHW_bot - toeW), toY(bh + toeH), toeW * scale, toeH * scale);
+  ctx.strokeStyle = '#5a4a3a'; ctx.strokeRect(toX(-armHW_bot - toeW), toY(bh + toeH), toeW * scale, toeH * scale);
+
+  // 수위선
+  const wl_y = bh + p.h_acc_rubble;
+  ctx.strokeStyle = '#1565C0'; ctx.lineWidth = 2; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0, toY(wl_y)); ctx.lineTo(W, toY(wl_y)); ctx.stroke();
+
+  // 수면 채우기
+  ctx.fillStyle = COL.water;
+  ctx.fillRect(0, toY(wl_y), W, wl_y * scale);
+
+  // 치수선 & 라벨
+  ctx.fillStyle = '#1a1a2e'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+
+  // 마루높이
+  ctx.fillStyle = '#c0392b';
+  ctx.fillText(`Rc=${p.hc_rubble.toFixed(1)}m`, toX(armHW_top + 6), toY(bh + armH - p.hc_rubble/2));
+  // 마루 EL
+  ctx.fillStyle = '#0f3460'; ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`EL.+${(p.design_wl + p.hc_rubble).toFixed(1)}m`, toX(0), toY(bh + armH) - 8);
+
+  // 채택할 수 없는 마루높이면 도면에 그렇게 적는다. 값을 지우지는 않는다 —
+  // 무엇이 왜 안 되는지 보여야 설계자가 다른 근거를 찾을 수 있기 때문이다.
+  if (p.rcUnusable) {
+    stampUnusable(ctx, W, p.rcUnusableReason);
+    const prevAlign = ctx.textAlign, prevFont = ctx.font;
+    ctx.save();
+    ctx.fillStyle = '#c0392b';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    // 마루 라벨 옆에도 한 번 더 (위쪽 띠를 잘라낸 캡처에서도 남도록)
+    ctx.fillText('채택 불가', toX(0), toY(bh + armH) - 22);
+    ctx.restore();
+    ctx.textAlign = prevAlign; ctx.font = prevFont;
+    // van Gent 참고 마루높이 — 채택 불가 밴드 바로 아래에 파란 줄로 병기(참고값).
+    if (p.vgRefText) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(44,111,187,0.92)';
+      ctx.fillRect(0, 22, W, 18);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.vgRefText, W / 2, 35);
+      ctx.restore();
+    }
+  }
+
+  // 수위
+  ctx.fillStyle = '#1565C0'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`DL+${p.design_wl.toFixed(1)}m`, 8, toY(wl_y) - 4);
+
+  // 피복재 정보
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`Dn50=${p.Dn50_armour.toFixed(2)}m`, toX(-armHW_bot/2 - 2), toY(bh + armH * 0.4));
+  ctx.fillText(`${p.M_armour.toFixed(1)}t`, toX(-armHW_bot/2 - 2), toY(bh + armH * 0.4) + 13);
+
+  // 경사 표시
+  ctx.fillStyle = '#333'; ctx.font = '10px sans-serif';
+  ctx.fillText(`${p.slopeV}:${p.slopeH}`, toX(-armHW_top - (armHW_bot-armHW_top)*0.5 - 3), toY(bh + armH * 0.65));
+
+  // 마루폭
+  ctx.fillStyle = '#333'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`B=${p.B_crest.toFixed(1)}m`, toX(0), toY(bh + armH) + 14);
+
+  // 해저면
+  ctx.fillStyle = '#5a4a3a'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`DL-${p.seabed.toFixed(1)}m`, 8, seabed_y + 14);
+
+  // 범례
+  ctx.font = '9px sans-serif'; ctx.textAlign = 'right';
+  const leg_x = W - 10, leg_y = 14;
+  ctx.fillStyle = COL.armour; ctx.fillRect(leg_x - 60, leg_y - 8, 10, 10);
+  ctx.fillStyle = '#333'; ctx.fillText('피복층', leg_x - 2, leg_y);
+  ctx.fillStyle = COL.core; ctx.fillRect(leg_x - 60, leg_y + 6, 10, 10);
+  ctx.fillStyle = '#333'; ctx.fillText('코어', leg_x - 2, leg_y + 14);
+  ctx.fillStyle = COL.mound; ctx.fillRect(leg_x - 60, leg_y + 20, 10, 10);
+  ctx.fillStyle = '#333'; ctx.fillText('마운드', leg_x - 2, leg_y + 28);
+}
+
+function drawCaisson(p) {
+  const cv = document.getElementById('cv_caisson');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const totalH = p.hc_caisson + p.h_acc_caisson + p.hb_mound + 2;
+  const totalW_real = Math.max(p.B_caisson, 20) + 30;
+  const scale = Math.min((W - 40) / totalW_real, (H - 60) / totalH);
+  const ox = W / 2;
+  const seabed_y = H - 30;
+  const toX = (x) => ox + x * scale;
+  const toY = (y) => seabed_y - y * scale;
+
+  const COL = {
+    caisson: '#b0b8c8', fill: '#d4c8a0', parapet: '#8890a0',
+    mound: '#9e8e7e', seabed: '#5a4a3a', water: '#4fc3f788',
+    armour: '#7a6a5a',
+  };
+
+  // 해저면
+  ctx.fillStyle = COL.seabed;
+  ctx.fillRect(0, seabed_y, W, H - seabed_y);
+
+  // 마운드
+  const mnd_top = p.hb_mound;
+  const mnd_hw = p.B_caisson / 2 + 10;
+  const slopeR = 1.5;
+  ctx.fillStyle = COL.mound;
+  ctx.beginPath();
+  ctx.moveTo(toX(-mnd_hw - slopeR * mnd_top), toY(0));
+  ctx.lineTo(toX(-mnd_hw), toY(mnd_top));
+  ctx.lineTo(toX(mnd_hw), toY(mnd_top));
+  ctx.lineTo(toX(mnd_hw + slopeR * mnd_top), toY(0));
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#6a5a4a'; ctx.lineWidth = 1; ctx.stroke();
+
+  // 마운드 피복석
+  const armT = 2;
+  ctx.fillStyle = COL.armour;
+  ctx.beginPath();
+  ctx.moveTo(toX(-mnd_hw - slopeR * mnd_top - armT), toY(0));
+  ctx.lineTo(toX(-mnd_hw - armT), toY(mnd_top));
+  ctx.lineTo(toX(-mnd_hw), toY(mnd_top));
+  ctx.lineTo(toX(-mnd_hw - slopeR * mnd_top), toY(0));
+  ctx.closePath();
+  ctx.fill();
+
+  // 케이슨 본체
+  const bh = mnd_top;
+  const cH = p.hc_caisson + p.h_acc_caisson;
+  const cHW = p.B_caisson / 2;
+
+  // 속채움
+  ctx.fillStyle = COL.fill;
+  ctx.fillRect(toX(-cHW), toY(bh + cH), cHW * 2 * scale, cH * scale);
+
+  // 케이슨 벽체
+  ctx.strokeStyle = '#666'; ctx.lineWidth = 2;
+  ctx.strokeRect(toX(-cHW), toY(bh + cH), cHW * 2 * scale, cH * scale);
+
+  // 격벽 (내부 세로선)
+  ctx.strokeStyle = '#99a'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  // 격벽 개수. B_caisson 이 Infinity·NaN 이면 이 루프가 끝나지 않아 탭이 통째로 죽는다
+  // (2026-08-24: mu 를 비우면 B_slide = …/(mu·…) 가 Infinity 가 되어 실제로 죽었다).
+  // 입력 검증에서 걸러지지만, 렌더가 브라우저를 죽이는 일만은 없어야 하므로 여기서도 막는다.
+  // 상한 100 은 폭 400 m 까지 종전과 같은 개수를 내므로 정상 단면의 그림은 바뀌지 않는다.
+  const nWalls = Math.min(100, Math.max(2, Math.floor(p.B_caisson / 4) || 2));
+  for (let i = 1; i < nWalls; i++) {
+    const wx = -cHW + (p.B_caisson / nWalls) * i;
+    ctx.beginPath(); ctx.moveTo(toX(wx), toY(bh)); ctx.lineTo(toX(wx), toY(bh + cH)); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // 상치콘크리트
+  const parH = Math.min(1.5, p.hc_caisson * 0.3);
+  ctx.fillStyle = COL.parapet;
+  ctx.fillRect(toX(-cHW - 0.5), toY(bh + cH + parH), (cHW * 2 + 1) * scale, parH * scale);
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(toX(-cHW - 0.5), toY(bh + cH + parH), (cHW * 2 + 1) * scale, parH * scale);
+
+  // 근고블록
+  const fblk = 2;
+  ctx.fillStyle = COL.armour;
+  ctx.fillRect(toX(-cHW - fblk), toY(bh + fblk), fblk * scale, fblk * scale);
+  ctx.fillRect(toX(cHW), toY(bh + fblk), fblk * scale, fblk * scale);
+  ctx.strokeStyle = '#5a4a3a'; ctx.lineWidth = 1;
+  ctx.strokeRect(toX(-cHW - fblk), toY(bh + fblk), fblk * scale, fblk * scale);
+  ctx.strokeRect(toX(cHW), toY(bh + fblk), fblk * scale, fblk * scale);
+
+  // 수위선
+  const wl_y = bh + p.h_acc_caisson;
+  ctx.strokeStyle = '#1565C0'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, toY(wl_y)); ctx.lineTo(W, toY(wl_y)); ctx.stroke();
+
+  // 수면 채우기
+  ctx.fillStyle = COL.water;
+  ctx.fillRect(0, toY(wl_y), W, wl_y * scale);
+
+  // 파압 분포 (빨간 삼각형)
+  ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+  const pScale = 8 / (p.p1 / 1000);  // kPa → 픽셀
+  ctx.beginPath();
+  ctx.moveTo(toX(-cHW), toY(bh + cH));  // 상부
+  ctx.lineTo(toX(-cHW) - (p.p4/1000) * pScale * scale, toY(bh + p.h_acc_caisson + p.hc_caisson));
+  ctx.lineTo(toX(-cHW) - (p.p1/1000) * pScale * scale, toY(bh + p.h_acc_caisson));  // 정수면
+  ctx.lineTo(toX(-cHW) - (p.p3/1000) * pScale * scale, toY(bh));  // 저면
+  ctx.lineTo(toX(-cHW), toY(bh));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#e74c3c22';
+  ctx.fill();
+
+  // 양압력
+  ctx.strokeStyle = '#3498db'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(toX(-cHW), toY(bh));
+  ctx.lineTo(toX(-cHW), toY(bh) + (p.pu/1000) * pScale * scale * 0.5);
+  ctx.lineTo(toX(cHW), toY(bh));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 치수 라벨
+  ctx.fillStyle = '#0f3460'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`EL.+${(p.design_wl + p.hc_caisson + parH).toFixed(1)}m`, toX(0), toY(bh + cH + parH) - 8);
+
+  // B 폭
+  ctx.fillStyle = '#333'; ctx.font = '11px sans-serif';
+  ctx.fillText(`B=${p.B_caisson.toFixed(1)}m`, toX(0), toY(bh + cH * 0.5));
+
+  // hc
+  ctx.fillStyle = '#c0392b'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`hc=${p.hc_caisson.toFixed(1)}m`, toX(cHW) + 8, toY(bh + p.h_acc_caisson + p.hc_caisson/2));
+
+  // h_acc
+  ctx.fillText(`h'=${p.h_acc_caisson.toFixed(1)}m`, toX(cHW) + 8, toY(bh + p.h_acc_caisson/2));
+
+  // 수위
+  ctx.fillStyle = '#1565C0'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`DL+${p.design_wl.toFixed(1)}m`, 8, toY(wl_y) - 4);
+
+  // 파압 라벨
+  ctx.fillStyle = '#e74c3c'; ctx.font = '9px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(`p1=${(p.p1/1000).toFixed(0)}kPa`, toX(-cHW) - 4, toY(bh + p.h_acc_caisson) + 4);
+  ctx.fillText(`p3=${(p.p3/1000).toFixed(0)}kPa`, toX(-cHW) - 4, toY(bh) + 4);
+
+  // 안전율
+  ctx.fillStyle = p.SF_s >= p.SF ? '#27ae60' : '#e74c3c';
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`활동 SF=${p.SF_s.toFixed(2)}`, 10, 18);
+  ctx.fillStyle = p.SF_t >= p.SF ? '#27ae60' : '#e74c3c';
+  ctx.fillText(`전도 SF=${p.SF_t.toFixed(2)}`, 10, 32);
+
+  // 해저면
+  ctx.fillStyle = '#5a4a3a'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`DL-${p.seabed.toFixed(1)}m`, 8, seabed_y + 14);
+
+  // 범례
+  ctx.font = '9px sans-serif'; ctx.textAlign = 'right';
+  const lx = W - 10, ly = 14;
+  ctx.fillStyle = COL.fill; ctx.fillRect(lx - 60, ly - 8, 10, 10);
+  ctx.fillStyle = '#333'; ctx.fillText('속채움', lx - 2, ly);
+  ctx.fillStyle = COL.parapet; ctx.fillRect(lx - 60, ly + 6, 10, 10);
+  ctx.fillStyle = '#333'; ctx.fillText('상치Con', lx - 2, ly + 14);
+  ctx.fillStyle = '#e74c3c22'; ctx.fillRect(lx - 60, ly + 20, 10, 10);
+  ctx.strokeStyle = '#e74c3c'; ctx.strokeRect(lx - 60, ly + 20, 10, 10);
+  ctx.fillStyle = '#333'; ctx.fillText('Goda 파압', lx - 2, ly + 28);
+}
+
+// 허용 월파량 프리셋 선택 → 입력값에 반영하고 근거를 표시한다.
+// 값은 KDS 64 10 10 §4.3.6.2 참고 표 (4.3-9)·(4.3-10)·(4.3-11) 에서 그대로 옮겼다
+// (원전 단위 m³/m·s 를 l/s/m 로 환산: 1 m³/m·s = 1000 l/s/m).
+(function () {
+  const sel = document.getElementById('q_allow_preset');
+  if (!sel) return;
+  const note = document.getElementById('q_allow_note');
+  const baseNote = note ? note.innerHTML : '';
+  sel.addEventListener('change', function () {
+    if (!this.value) { if (note) note.innerHTML = baseNote; calculate(); return; }
+    const parts = this.value.split('|');
+    const val = parts[0], extra = parts[1] || '';
+    document.getElementById('q_allow').value = val;
+    if (note) {
+      const opt = this.options[this.selectedIndex];
+      const group = opt.parentNode && opt.parentNode.label ? opt.parentNode.label : '';
+      note.innerHTML = '<b>' + group + '</b><br>' + opt.text
+        + ' &rarr; 허용 q = <b>' + val + ' l/s/m</b>'
+        + (extra ? '<br><span style="color:#c0392b;">' + extra + '</span>' : '');
+    }
+    calculate();
+  });
+})();
+
+// 모든 input/select에 실시간 재계산 연결
+document.querySelectorAll('input[type="number"], select').forEach(el => {
+  el.addEventListener('input', calculate);
+  el.addEventListener('change', calculate);
+});
+
+// 조위관측소 변경 시 값 로드 후 재계산
+const origLoadStation = loadStation;
+loadStation = function() { origLoadStation(); calculate(); };
+
+// ===== 설계 근거 패널 토글 =====
+function toggleRef(headerEl) {
+  const content = headerEl.nextElementSibling;
+  const isOpen = headerEl.classList.contains('open');
+  headerEl.classList.toggle('open');
+  content.classList.toggle('show');
+}
+
+function scrollToRef(refId) {
+  const section = document.getElementById(refId);
+  if (!section) return;
+  // 열기
+  const header = section.querySelector('.ref-header');
+  const content = section.querySelector('.ref-content');
+  if (!header.classList.contains('open')) {
+    header.classList.add('open');
+    content.classList.add('show');
+  }
+  // 스크롤
+  section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // 하이라이트 효과
+  section.classList.add('highlight-ref');
+  setTimeout(() => section.classList.remove('highlight-ref'), 2000);
+}
+
+// ============================================================
+// 월파량 노모그램 팝업 (Li 2023 재생성 + Goda 1975 원본 증빙)
+// ============================================================
+const NOMOGRAM_BASE = 'nomogram/';
+const NOMOGRAM_IMAGES = {
+  kds30:        { file: 'goda_kds_1-30.png', calib: 'KDS',
+                  caption: '【KDS 원본 + 오버레이】 항만·어항설계기준(KDS 64-10-10) Goda 1975 직립벽 노모그램 (해저경사 1:30, 표준). 빨간 ★ = 현재 설계점. sop 가까운 subplot(0.012/0.017/0.036)에 자동 배치. 스캔 원본이라 ±15px 내 오차 가능 — 정밀 판독은 Li 2023 재현 뷰 사용.' },
+  kds10:        { file: 'goda_kds_1-10.png', calib: 'KDS',
+                  caption: '【KDS 원본 + 오버레이】 Goda 1975 직립벽 노모그램 (해저경사 1:10, 급경사). 빨간 ★ = 현재 설계점.' },
+  reproduced:   { file: 'goda_nomogram_reproduced_1-30.png', calib: null,
+                  caption: 'Li(2023) sech 공식으로 수학적 재현 — 해저경사 1:30. KDS 원본과 비교용. 설계점 (h/H0\', q*) 좌표 계산 검증에 사용.' },
+  overlay30:    { file: 'goda_nomogram_reproduced_1-30.png',
+                  calib: 'C30',
+                  caption: '【실시간 오버레이】 Li 2023 재현 노모그램 (1:30) 위에 현재 설계점을 빨간 ★ 로 표시. 수심·파고·마루높이를 바꾸면 별 위치가 실시간으로 이동. 가까운 sop 서브플롯에 그려짐.' },
+  overlay10:    { file: 'goda_nomogram_reproduced_1-10.png',
+                  calib: 'C10',
+                  caption: '【실시간 오버레이】 Li 2023 재현 노모그램 (1:10 급경사) 위에 현재 설계점을 빨간 ★ 로 표시.' },
+};
+// Calibration 인라인 (file:// 프로토콜에서 fetch 차단 회피)
+const NOMOGRAM_CALIB = {
+  // Li 2023 재현본 (가로 1×3 subplot, 2700×975)
+  'C30': {
+    width_px: 2700, height_px: 975,
+    x_axis: { type: 'linear', min: 0.0, max: 5.0 },
+    y_axis: { type: 'log', min: 1e-6, max: 1e-1 },
+    subplots: [
+      { sop: 0.012, plot_px: { x0: 135.2, y0_top: 105.8, x1:  956.4, y1_bot: 878.4 } },
+      { sop: 0.017, plot_px: { x0: 992.6, y0_top: 105.8, x1: 1813.8, y1_bot: 878.4 } },
+      { sop: 0.036, plot_px: { x0:1849.9, y0_top: 105.8, x1: 2671.1, y1_bot: 878.4 } },
+    ],
+  },
+  'C10': {
+    width_px: 2700, height_px: 975,
+    x_axis: { type: 'linear', min: 0.0, max: 5.0 },
+    y_axis: { type: 'log', min: 1e-6, max: 1e-1 },
+    subplots: [
+      { sop: 0.012, plot_px: { x0: 135.2, y0_top: 105.8, x1:  956.4, y1_bot: 878.4 } },
+      { sop: 0.017, plot_px: { x0: 992.6, y0_top: 105.8, x1: 1813.8, y1_bot: 878.4 } },
+      { sop: 0.036, plot_px: { x0:1849.9, y0_top: 105.8, x1: 2671.1, y1_bot: 878.4 } },
+    ],
+  },
+  // KDS 원본 스캔본 (세로 3×1 subplot, 1785×2523) — 1:30, 1:10 공통 레이아웃
+  // 축: linear h/H0' 부분 (-0.5 ~ 5.0), log q* (2e-1 ~ 1e-5)
+  'KDS': {
+    width_px: 1785, height_px: 2523,
+    x_axis: { type: 'linear', min: -0.5, max: 5.0 },
+    y_axis: { type: 'log', min: 1e-5, max: 2e-1 },
+    subplots: [
+      { sop: 0.012, plot_px: { x0: 415, y0_top:  314, x1: 839, y1_bot:  720 } },
+      { sop: 0.017, plot_px: { x0: 415, y0_top:  959, x1: 839, y1_bot: 1365 } },
+      { sop: 0.036, plot_px: { x0: 415, y0_top: 1613, x1: 839, y1_bot: 2019 } },
+    ],
+  },
+};
+let __current_nomogram_key = null;
+
+function toggleNomogram() {
+  const p = document.getElementById('nomogram_panel');
+  const shown = p.style.display !== 'none';
+  p.style.display = shown ? 'none' : 'block';
+  if (!shown) {
+    showNomogram('kds30');  // 기본: KDS 원본 1:30 + 오버레이 (실무 기준)
+    p.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+}
+
+function showNomogram(key) {
+  const spec = NOMOGRAM_IMAGES[key];
+  if (!spec) return;
+  __current_nomogram_key = key;
+  const img = document.getElementById('nomogram_img');
+  const cap = document.getElementById('nomogram_caption');
+  const canvas = document.getElementById('nomogram_canvas');
+  const newSrc = NOMOGRAM_BASE + spec.file;
+  // canvas 초기화 (이전 별 제거)
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  img.onerror = () => {
+    cap.innerHTML = `<span style="color:#c00;">이미지 로드 실패: ${img.src}. 파일이 존재하는지 확인.</span>`;
+  };
+  img.onload = () => {
+    if (spec.calib) loadCalibAndDraw(key, spec);
+  };
+  if (img.src === newSrc && img.complete && img.naturalWidth > 0) {
+    // 이미 로드된 이미지(캐시 히트) — onload 안 뜰 수 있음
+    if (spec.calib) loadCalibAndDraw(key, spec);
+  } else {
+    img.src = newSrc;
+  }
+  let caption = spec.caption;
+  const ds = window.__design_state;
+  if (ds) {
+    const L0 = 9.81 * ds.T * ds.T / (2 * Math.PI);
+    const sop = ds.HoPrime / L0;
+    caption += `<br/><b>현재 설계 조건</b>: H<sub>0</sub>&prime;=${ds.HoPrime.toFixed(2)}m, T<sub>1/3</sub>=${ds.T.toFixed(1)}s, h=${ds.h.toFixed(1)}m, Rc=${ds.Rc.toFixed(2)}m → <b>sop=${sop.toFixed(4)}, h/H<sub>0</sub>&prime;=${(ds.h/ds.HoPrime).toFixed(2)}, Rc/H<sub>0</sub>&prime;=${(ds.Rc/ds.HoPrime).toFixed(2)}</b>`;
+  }
+  cap.innerHTML = caption;
+  // 활성 버튼 스타일
+  document.querySelectorAll('.btn-nom').forEach(b => {
+    b.style.fontWeight = 'normal';
+    b.style.outline = 'none';
+  });
+}
+
+// --- 오버레이: Li 2023 재현 노모그램 위에 현재 설계점을 빨간 별로 Canvas 렌더 ---
+function loadCalibAndDraw(key, spec) {
+  drawOverlayStar(key);
+}
+
+// EurOtop (2018) 경사제 계수. design = Eq 5.12/5.13(평균+1표준편차, 설계용),
+// bestfit = Eq 5.10/5.11(평균값). calculate() 안에 const 로 두면 calcRc 가 먼저 실행돼
+// TDZ 오류가 나므로 전역에 둔다.
+const EUROTOP_SLOPE = {
+  design:  {c4: 0.026, c1: 2.5, c2: 0.1035, c3: 1.35, name: 'Eq 5.12', nameMax: 'Eq 5.13 상한'},
+  bestfit: {c4: 0.023, c1: 2.7, c2: 0.09,   c3: 1.5,  name: 'Eq 5.10', nameMax: 'Eq 5.11 상한'},
+};
+
+// Li (2023) Ocean Engineering 288:115916 — Goda(1975) 노모그램의 단일식 재현.
+// Eq.(1) 기본식에 Eq.(9) 천해 보정 exp(-0.74·δ) 를 ht/Hs0 < 0.6 에서 곱한다.
+//
+// 2026-08-21 수정 두 가지:
+//  (1) 종전에는 Eq.(1) 만 구현하고 Eq.(9) 보정이 빠져 있었다. 얕은 수심에서 월파량을
+//      몇 배로 과대평가했다 (H=5 T=10 h=2 Rc=3, 1:30 → 보정 전 213, 보정 후 39 ℓ/s/m).
+//  (2) 같은 식이 calculate() 안과 drawOverlayStar() 안에 각각 복제돼 있었다. 전역 하나로 합쳤다.
+// δ 계수는 Li (2023) Table 3, Eq.4~6 을 따른다.
+// Returns {q [m³/m/s], q_star, corrected}
+function overtoppingLi2023(Hs0, T, ht, Rc, tan_theta=1.0/30.0) {
+  const steep = tan_theta > 1.0/30.0;
+  const cfg = steep
+    ? {Cm:1.72, a1:3.94, a2:81.0, a3:0.00, b1:2.02, b2:52.0, b3:0.01}
+    : {Cm:1.92, a1:3.72, a2:32.0, a3:0.03, b1:2.61, b2:58.0, b3:0.00};
+  const dc = steep
+    ? {a1:-0.2147, a2:23.2145, b1:2.2257, b2:-11.9543, c:0.77, e1:5.1676, e2:50.7277}
+    : {a1: 0.5159, a2:36.3400, b1:1.9500, b2: -4.1667, c:0.45, e1:3.2811, e2:73.1809};
+
+  const L0 = 9.81 * T * T / (2 * Math.PI);
+  const sop = Hs0 / L0;
+  const r_h = ht / Hs0;
+  const r_R = Rc / Hs0;
+  const clamp = x => Math.max(-50, Math.min(50, x));
+
+  const center = (2.33 + 1.19 * r_R) * (r_h - cfg.Cm);
+  const sech_part = Math.pow(1.0 / Math.cosh(clamp(center)), 0.3);
+  const exp_arg = -cfg.a1 * Math.tanh(cfg.a2 * (sop + cfg.a3))
+                  - cfg.b1 * Math.tanh(cfg.b2 * (sop + cfg.b3)) * r_R;
+  const left_asym = 0.045 * Math.exp(-5.189 * r_R);
+  let q_star = sech_part * Math.exp(exp_arg) + left_asym;
+
+  let corrected = false;
+  if (r_h < 0.6) {                                    // Eq.(9)
+    const A = (dc.a1 + dc.a2 * sop)
+              * Math.exp((dc.b1 + dc.b2 * sop) * Math.pow(Math.max(r_R, 0.01), dc.c));
+    const E = dc.e1 + dc.e2 * sop;
+    const delta = A * Math.pow(1.0 / Math.cosh(clamp(0.75 * (r_h + 0.5))), E);
+    q_star *= Math.exp(-0.74 * delta);
+    corrected = true;
+  }
+  return {q: q_star * Math.sqrt(2 * 9.81 * Math.pow(Hs0, 3)), q_star, corrected};
+}
+
+function drawOverlayStar(key) {
+  const spec = NOMOGRAM_IMAGES[key];
+  const cal = spec ? NOMOGRAM_CALIB[spec.calib] : null;
+  const ds = window.__design_state;
+  if (!cal || !ds) {
+    console.warn('[overlay] skip: cal=', !!cal, 'ds=', !!ds);
+    return;
+  }
+  const img = document.getElementById('nomogram_img');
+  const canvas = document.getElementById('nomogram_canvas');
+  if (!img.complete || img.naturalWidth === 0) {
+    console.warn('[overlay] img not ready, retry on load');
+    return;
+  }
+  // Canvas CSS 크기를 이미지 표시 크기에 강제 맞춤
+  canvas.style.width  = img.clientWidth + 'px';
+  canvas.style.height = img.clientHeight + 'px';
+
+  // Canvas internal resolution = image natural size (픽셀 정확도)
+  canvas.width = cal.width_px;
+  canvas.height = cal.height_px;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 설계 조건 → 무차원
+  const L0 = 9.81 * ds.T * ds.T / (2 * Math.PI);
+  const sop = ds.HoPrime / L0;
+  const hOverH = ds.h / ds.HoPrime;
+  const RcOverH = ds.Rc / ds.HoPrime;
+
+  // q* 는 전역 overtoppingLi2023() 하나만 쓴다. 여기 있던 복제본은 제거했다.
+  const tanTheta = (key === 'overlay10') ? 1.0/10.0 : 1.0/30.0;
+  const qStar = overtoppingLi2023(ds.HoPrime, ds.T, ds.h, ds.Rc, tanTheta).q_star;
+
+  // 가장 가까운 sop 서브플롯 선택
+  let sp = cal.subplots[0];
+  let bestDiff = Math.abs(sp.sop - sop);
+  for (const s of cal.subplots) {
+    const d = Math.abs(s.sop - sop);
+    if (d < bestDiff) { bestDiff = d; sp = s; }
+  }
+
+  // 좌표 변환: 데이터(h/H, q*) → 픽셀
+  const xmin = cal.x_axis.min, xmax = cal.x_axis.max;
+  const ymin = cal.y_axis.min, ymax = cal.y_axis.max;  // log scale
+  const fx = Math.min(1, Math.max(0, (hOverH - xmin) / (xmax - xmin)));
+  const fy_log = (Math.log10(Math.max(qStar, ymin)) - Math.log10(ymin)) / (Math.log10(ymax) - Math.log10(ymin));
+  const fy = Math.min(1, Math.max(0, fy_log));
+
+  const px = sp.plot_px.x0 + fx * (sp.plot_px.x1 - sp.plot_px.x0);
+  // 이미지 좌표계: y=0 상단, plot y0_top이 q*=ymax(상단), y1_bot이 q*=ymin(하단)
+  const py = sp.plot_px.y0_top + (1 - fy) * (sp.plot_px.y1_bot - sp.plot_px.y0_top);
+
+  // 플롯 영역 밖이면 화살표 가이드, 안이면 별
+  const outOfBox = (hOverH < xmin || hOverH > xmax || qStar < ymin || qStar > ymax);
+  drawStar(ctx, px, py, 22, 'red', outOfBox);
+
+  // 주석 라벨
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillStyle = 'black';
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 5;
+  // Rc/H0' 는 노모그램의 곡선군을 고르는 파라미터다. 별이 어느 곡선 위에 놓여야 하는지
+  // 알아야 판독을 대조할 수 있으므로 라벨에 함께 적는다.
+  const txt = `h/H0'=${hOverH.toFixed(2)}, Rc/H0'=${RcOverH.toFixed(2)}, q*=${qStar.toExponential(2)}` + (outOfBox ? ' [축 범위 밖]' : '');
+  const tx = px + 15, ty = py - 15;
+  ctx.strokeText(txt, tx, ty);
+  ctx.fillText(txt, tx, ty);
+  // 서브플롯 sop 표시
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillStyle = '#005';
+  const spTxt = `(sop_subplot=${sp.sop.toFixed(3)}, 입력 sop=${sop.toFixed(4)})`;
+  ctx.strokeText(spTxt, tx, ty + 25);
+  ctx.fillText(spTxt, tx, ty + 25);
+}
+
+function drawStar(ctx, cx, cy, r, color, dashed) {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const ang = Math.PI / 2 + i * Math.PI / 5;
+    const rad = (i % 2 === 0) ? r : r * 0.42;
+    const x = cx + Math.cos(ang) * rad;
+    const y = cy - Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'black';
+  if (dashed) ctx.setLineDash([6, 4]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function refreshOverlayIfVisible() {
+  const panel = document.getElementById('nomogram_panel');
+  if (!panel || panel.style.display === 'none') return;
+  if (!__current_nomogram_key) return;
+  const spec = NOMOGRAM_IMAGES[__current_nomogram_key];
+  if (!spec || !spec.calib) return;
+  drawOverlayStar(__current_nomogram_key);
+}
+
+/* ── 결과 내보내기 (CSV) ────────────────────────────────────────────────────
+   화면에 그려진 표를 그대로 옮긴다. 여기서 계산을 다시 하면 화면과 산출물이
+   어긋날 수 있고, 검증해야 할 계산 경로가 한 벌 더 생긴다(EurOtop 만으로도
+   두 벌을 교차검증으로 붙들고 있다). 그래서 DOM 을 읽어 옮기기만 한다. */
+const CSV_SECTIONS = [
+  ['result_wl',          '설계조위'],
+  ['result_armour',      '피복재'],
+  ['result_crest',       '마루높이'],
+  ['result_overtopping', '월파량'],
+  ['result_compare',     '월파량 비교'],
+  ['result_caisson',     '케이슨 안정성'],
+];
+
+// 쉼표·따옴표·줄바꿈이 든 칸은 감싸야 열이 밀리지 않는다.
+function csvCell(s) {
+  const v = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+
+// 입력 조건 — 몇 달 뒤 파일만 보고 어떤 조건이었는지 알 수 있어야 한다.
+function csvInputRows() {
+  const out = [];
+  document.querySelectorAll('.input-group').forEach(g => {
+    const lab = g.querySelector('label');
+    const inp = g.querySelector('input, select');
+    if (!lab || !inp) return;
+    const val = inp.tagName === 'SELECT'
+      ? ((inp.options[inp.selectedIndex] || {}).text || inp.value)
+      : (inp.value === '' ? '(비움)' : inp.value);
+    out.push([lab.textContent.trim(), val]);
+  });
+  return out;
+}
+
+function buildCSV() {
+  const lines = [];
+  const push = (row) => lines.push(row.map(csvCell).join(','));
+  const now = new Date();
+  const stamp = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
+    + '-' + String(now.getDate()).padStart(2, '0') + ' '
+    + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+  push(['# KDS 64 방파제 설계 도구 — 계산 결과']);
+  push(['# 내보낸 시각', stamp]);
+  push(['# 주의', '월파량은 KDS 64 10 10 §4.3.6.2(1) 에 따라 수리모형실험이 원칙입니다.']);
+  push([]);
+
+  push(['[입력 조건]']);
+  push(['항목', '값']);
+  for (const r of csvInputRows()) push(r);
+  push([]);
+
+  for (const [id, title] of CSV_SECTIONS) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const tables = el.querySelectorAll('table');
+    if (!tables.length) {
+      // 표 없이 글로만 나오는 절(적용범위 밖 안내 등)도 남긴다.
+      const txt = el.innerText.replace(/\s*\n\s*/g, ' ').trim();
+      if (txt) { push([`[${title}]`]); push([txt]); push([]); }
+      continue;
+    }
+    push([`[${title}]`]);
+    tables.forEach((t, i) => {
+      if (i > 0) push([]);
+      for (const row of t.rows) push([...row.cells].map(c => c.innerText));
+    });
+    push([]);
+  }
+
+  // BOM 이 없으면 엑셀이 UTF-8 로 읽지 않아 한글이 깨진다. CRLF 도 같은 이유다.
+  return '﻿' + lines.join('\r\n') + '\r\n';
+}
+
+function csvFileName() {
+  const n = (id) => (document.getElementById(id) || {}).value || '';
+  const d = new Date();
+  const day = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  return `방파제설계_Ho${n('Ho')}m_T${n('T13')}s_${day}.csv`;
+}
+
+function downloadCSV() {
+  const blob = new Blob([buildCSV()], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = csvFileName();
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+
+/* ── 입력값 보존 ────────────────────────────────────────────────────────────
+   새로고침하면 값이 전부 사라져 매번 다시 넣어야 했다. file:// 로 열면 브라우저가
+   저장을 막는 경우가 있는데(사생활 보호 창, 사이트 데이터 차단), 그때는 조용히
+   넘어가고 계산은 그대로 되게 한다. */
+const STORE_KEY = 'kds_designer_inputs_v2';
+
+function inputElements() {
+  return [...document.querySelectorAll('input[type=number], input[type=text], select')]
+    .filter(el => el.id);
+}
+
+function saveInputs() {
+  try {
+    const o = {};
+    for (const el of inputElements()) o[el.id] = el.value;
+    localStorage.setItem(STORE_KEY, JSON.stringify(o));
+  } catch (e) { /* 저장이 막힌 환경 — 기능만 포기하고 계산은 계속한다 */ }
+}
+
+function restoreInputs() {
+  let o;
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return false;
+    o = JSON.parse(raw);
+  } catch (e) { return false; }
+  if (!o || typeof o !== 'object') return false;
+  let n = 0;
+  for (const el of inputElements()) {
+    if (!(el.id in o)) continue;
+    const v = o[el.id];
+    if (typeof v !== 'string') continue;
+    // 선택지에 없는 값이 저장돼 있으면(도구가 갱신된 경우) 건드리지 않는다.
+    if (el.tagName === 'SELECT' && ![...el.options].some(op => op.value === v)) continue;
+    el.value = v;
+    n++;
+  }
+  return n > 0;
+}
+
+function resetInputs() {
+  if (!confirm('입력값을 기본값으로 되돌립니다. 계속할까요?')) return;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 무시 */ }
+  for (const el of inputElements()) {
+    if (el.tagName === 'SELECT') {
+      const def = [...el.options].find(op => op.defaultSelected) || el.options[0];
+      if (def) el.value = def.value;
+    } else {
+      el.value = el.defaultValue;
+    }
+  }
+  calculate();
+}
+
+// 값이 바뀔 때마다 담아 둔다. 계산 자체는 기존 경로가 그대로 처리한다.
+document.addEventListener('input',  e => { if (e.target && e.target.id) saveInputs(); }, true);
+document.addEventListener('change', e => { if (e.target && e.target.id) saveInputs(); }, true);
+
+// 초기 계산 — 저장된 값을 먼저 되살리고 그 값으로 계산한다.
+window.onload = () => { restoreInputs(); calculate(); };
+</script>
+
+<!-- 심해설계파 입력 도우미 — 위치로 심해 설계파고 Ho·주기 T1/3 를 채운다.
+     원래 kds_tool 의 '심해설계파' 탭이었으나, 설계 입력값을 공급하는 성격이라
+     2026-08-25 designer 로 옮겼다(역할 경계 — tool 은 조회 전용). 지도는 생략하고
+     위경도 조회 + 16방위 표 + 적용만 남긴 가벼운 판이다. -->
+<script src="data/wave.js"></script>
+<script>
+(function () {
+  "use strict";
+  const W = window.WAVE_DATA;
+  const $w = id => document.getElementById(id);
+  const note = $w('w_note'), res = $w('w_res'), rpSel = $w('w_rp');
+  if (!W || !W.points || !res) {
+    if (note) note.textContent = '심해설계파 데이터(data/wave.js)를 불러오지 못했습니다.';
+    return;
+  }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (v, d = 2) => (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(d);
+
+  note.innerHTML = `<b>출처</b> ${esc(W.source)} · 격자점 ${W.points.length}개 · `
+    + `재현빈도 ${W.periods.join('/')}년 · 16방위. 결정원인 <b>TP</b>=태풍, <b>EC</b>=비태풍.`;
+  W.periods.forEach(p => rpSel.insertAdjacentHTML('beforeend',
+    `<option value="${p}"${p === 50 ? ' selected' : ''}>${p}년</option>`));
+
+  // 위경도 1° 의 실제 거리가 위도별로 다르므로 경도차에 cos(위도) 를 곱해 보정한다.
+  function nearest(lat, lon) {
+    let best = null, bd = Infinity;
+    for (const p of W.points) {
+      const dy = p.lat - lat, dx = (p.lon - lon) * Math.cos(lat * Math.PI / 180);
+      const d = dy * dy + dx * dx;
+      if (d < bd) { bd = d; best = p; }
+    }
+    return { p: best, km: Math.sqrt(bd) * 111.2 };
+  }
+
+  function showWave() {
+    const lat = parseFloat($w('w_lat').value), lon = parseFloat($w('w_lon').value);
+    if (!isFinite(lat) || !isFinite(lon)) { res.innerHTML = '<span style="color:#c0392b;">위경도를 숫자로 넣으세요.</span>'; return; }
+    const rp = rpSel.value;
+    const { p, km } = nearest(lat, lon);
+    const s = (p.d && p.d[rp]) || {};
+    const hs = s.hs || [], ts = s.ts || [], ws = s.ws || [], ca = s.cause || [];
+    let iMax = 0;
+    hs.forEach((v, i) => { if ((v ?? -1) > (hs[iMax] ?? -1)) iMax = i; });
+    const cell = (v, d = 2) => `<td style="padding:3px 6px;text-align:right;border:1px solid #e8edf3;">${fmt(v, d)}</td>`;
+    const th = (t, hl) => `<th style="padding:3px 6px;border:1px solid #e8edf3;${hl ? 'background:#ffe9a8;' : 'background:#f4f6f9;'}">${t}</th>`;
+    res.innerHTML = `
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px;">
+        <div><div style="color:#888;font-size:0.85em;">격자점</div><div style="font-weight:700;">${esc(p.n)}</div></div>
+        <div><div style="color:#888;font-size:0.85em;">좌표</div><div>${fmt(p.lat, 2)}°N ${fmt(p.lon, 2)}°E</div></div>
+        <div><div style="color:#888;font-size:0.85em;">입력점 거리</div><div>${fmt(km, 1)} km</div></div>
+        <div><div style="color:#888;font-size:0.85em;">최대파향 (${rp}년)</div><div style="font-weight:700;">${esc(W.dirs[iMax])}</div></div>
+        <div><div style="color:#888;font-size:0.85em;">최대 H<sub>s</sub> / T</div><div style="font-weight:700;">${fmt(hs[iMax])} m / ${fmt(ts[iMax], 1)} s</div></div>
+      </div>
+      <div style="overflow-x:auto;"><table style="border-collapse:collapse;font-size:0.92em;">
+        <tr>${th('방위')}${W.dirs.map((d, i) => th(esc(d), i === iMax)).join('')}</tr>
+        <tr>${th('H<sub>s</sub> (m)')}${hs.map((v, i) => cell(v)).join('')}</tr>
+        <tr>${th('T<sub>s</sub> (s)')}${ts.map(v => cell(v, 1)).join('')}</tr>
+        <tr>${th('풍속 (m/s)')}${ws.map(v => cell(v, 1)).join('')}</tr>
+        <tr>${th('결정원인')}${ca.map(v => `<td style="padding:3px 6px;text-align:center;border:1px solid #e8edf3;">${v == null ? '—' : esc(W.causes[v])}</td>`).join('')}</tr>
+      </table></div>
+      <div style="margin-top:10px;">
+        <button type="button" id="w_apply"
+          style="padding:6px 14px;border:1px solid #0f3460;background:#fff;color:#0f3460;border-radius:6px;font-size:0.85em;cursor:pointer;">
+          최대파향을 설계 입력에 적용 — H<sub>o</sub>=${fmt(hs[iMax])} m, T<sub>1/3</sub>=${fmt(ts[iMax], 1)} s</button>
+        <span id="w_applied" style="margin-left:10px;color:#2c6fbb;font-size:0.85em;"></span>
+      </div>
+      <div style="color:#888;font-size:0.78em;margin-top:6px;">
+        최대파향의 H<sub>s</sub>·T 를 심해 설계파고 H<sub>o</sub> 와 설계파 주기 T<sub>1/3</sub> 칸에 넣습니다.
+        환산심해파고 H<sub>0</sub>&prime; 는 굴절·회절을 반영해 따로 입력하십시오.</div>`;
+
+    const btn = $w('w_apply');
+    if (btn) btn.onclick = () => {
+      const H = hs[iMax], T = ts[iMax];
+      if (!(isFinite(H) && isFinite(T))) return;
+      const ho = $w('Ho'), t13 = $w('T13');
+      ho.value = fmt(H); t13.value = fmt(T, 1);
+      ho.dispatchEvent(new Event('input', { bubbles: true }));
+      t13.dispatchEvent(new Event('input', { bubbles: true }));
+      if (typeof calculate === 'function') calculate();
+      const msg = $w('w_applied');
+      if (msg) msg.textContent = `적용됨 → Ho=${fmt(H)} m, T1/3=${fmt(T, 1)} s`;
+    };
+  }
+  $w('w_find').onclick = showWave;
+})();
+</script>
+</body>
+</html>
