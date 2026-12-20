@@ -96,7 +96,7 @@ html.viewing,html.viewing body{overflow:hidden}
 
 <header class="wrap bar">
   <b>Firesinger<i>.</i></b>
-  <nav aria-label="주요 메뉴"><a href="#scenes">디지털 트윈</a><a href="#mw">MarineWatch</a><a href="#today">오늘의 바다</a><a href="#career">경력</a><a href="#tech">기술</a><a href="#projects">프로젝트</a><a href="#env">모델·도구</a></nav>
+  <nav aria-label="주요 메뉴"><a href="#scenes">디지털 트윈</a><a href="#mw">MarineWatch</a><a href="#career">경력</a><a href="#tech">기술</a><a href="#projects">프로젝트</a><a href="#env">모델·도구</a></nav>
 </header>
 
 <section class="wrap mast">
@@ -333,21 +333,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .card .meta{font-size:13px;color:var(--ink)}
 code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
 
-/* 오늘의 바다 */
-.sea{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:28px}
-.sea article{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px 16px 12px;display:flex;flex-direction:column}
-.sea article>p.st:first-of-type{min-height:3em}.sea ul{min-height:2.9em;align-content:start}.sea svg{margin-top:auto!important}.sea .ft{margin-top:6px}
-.sea h3{font-family:"Noto Serif KR",serif;font-size:19px;letter-spacing:-.02em}
-.sea .st{font-size:12.5px;color:var(--mute);white-space:normal;padding:0;border-radius:0;font-weight:400;margin:2px 0 0;line-height:1.5}
-.sea .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:12px 0 6px}
-.sea .kv b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.sea .kv span{font-size:12px;color:var(--mute)}
-.sea ul{list-style:none;padding:0;margin:8px 0 0;font-size:13.5px;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
-.sea li i{font-style:normal;color:var(--mute);margin-right:6px}
-.sea svg{width:100%;height:64px;display:block;margin-top:8px}
-.sea a{font-size:13px}
-@media(pointer:coarse){.sea a,.plist a{display:inline-flex;align-items:center;min-height:44px}}
-.seanote{color:var(--mute);font-size:13px;margin-top:16px;max-width:60em}
+@media(pointer:coarse){.plist a{display:inline-flex;align-items:center;min-height:44px}}
 </style>
 
 <style>
@@ -403,13 +389,6 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
       <p class="mwnote">PC·휴대폰 모두 지원 · 개인 PC 서버라 꺼져 있을 때가 있습니다<br>지도 Sentinel-2 cloudless by EOX · 예보 Open-Meteo</p>
     </div>
   </div>
-</section>
-<section id="today" class="wrap sec">
-  <p class="kick">오늘의 바다</p>
-  <h2>디지털 트윈에 쓰는 지역의 오늘 물때와 파랑</h2>
-  <p class="lead">각 지역 조위관측소의 실측·예측 조위(국립해양조사원)와 파랑 예보 모델의 유의파고를 함께 보여 줍니다. 해석 장면의 조위와 파고를 실제 바다 조건에 맞춰 보는 기준입니다.</p>
-  <div class="sea" id="seaGrid"></div>
-  <p class="seanote" id="seaNote"></p>
 </section>
 <section id="career" class="wrap sec">
   <p class="kick">경력</p>
@@ -515,7 +494,12 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
     <div><a href="tools/overtopping/" target="_blank" rel="noopener"><img class="tshot" src="tool_overtopping.jpg?v=71f29dd7" width="960" height="600" loading="lazy" alt="방파제 단면 설계 도구 화면. 경사제 3종과 직립제의 피복재·마루높이·케이슨 폭 비교표, 경사제와 케이슨 단면도"></a><h3>방파제 단면 설계 도구 <a class="go" href="tools/overtopping/" target="_blank" rel="noopener">열어 보기 →</a></h3><p>설계조위·쇄파 변형·피복재·마루높이·케이슨 안정을 계산하고, 월파량을 Goda 1975 노모그램 재현식과 EurOtop 2018로 비교합니다. 설치 없이 브라우저에서 돌아갑니다.</p></div>
     <div><img class="tshot" src="tool_xbeach.jpg?v=7d3809ed" width="960" height="600" loading="lazy" alt="XBeach 지도 작업공간 화면. 왼쪽은 동해안 위성지도, 오른쪽 패널에 파랑·바닥마찰·조위 조건과 케이스 생성·실행 버튼"><h3>XBeach 지도 작업공간</h3><p>지도에서 계산 영역과 구조물을 정하고, 파랑(SWAN 광역 경계 자동 추출)·바닥마찰·조위 조건을 넣어 케이스 생성, 병렬 실행, 결과 보기까지 한 화면에서 처리합니다.</p></div>
     <div><h3>KDS 64 기준 검색 <a class="go" href="tools/kds/" target="_blank" rel="noopener">열어 보기 →</a></h3><p>항만·어항 설계기준(KDS 64), 표준시방서(KCS 64), KPCS 원문을 조문·문구·표·식 번호로 찾습니다. 서버 없이 브라우저에서 검색하는 웹판과, AI 에이전트가 쓰는 도구(MCP)판이 있습니다.</p></div>
-    <div><h3>해양 관측 API 도구</h3><p>국립해양조사원·공공데이터포털·기상청의 조석 예보, 조화상수, 조류, 해양기상 부이 자료를 단위·기준면·출처와 함께 조회합니다. 이 페이지의 '오늘의 바다'도 이 도구로 갱신합니다.</p></div>
+    <div><h3>해양 관측 API 도구</h3><p>국립해양조사원·공공데이터포털·기상청의 조석 예보, 조화상수, 조류, 해양기상 부이 자료를 단위·기준면·출처와 함께 조회합니다. 3D 장면의 '오늘' 모드 자료도 이 도구로 갱신합니다.</p></div>
+  </div>
+  <h3 class="envh">지식 공유</h3>
+  <div class="envg t2">
+    <div><a href="https://www.youtube.com/@firesingerking" target="_blank" rel="noopener"><img class="tshot" src="yt_seadict.jpg?v=85d32f14" width="960" height="600" loading="lazy" alt="유튜브 신비한 바다사전 영상 썸네일 10장. 인천과 동해의 조차, 해수면 상승, 태풍, 부산 바다 수온 같은 주제"></a><h3>유튜브 「신비한 바다사전」 <a class="go" href="https://www.youtube.com/@firesingerking" target="_blank" rel="noopener">채널 보기 →</a></h3><p>조석·해일·해수면 상승·태풍·수온처럼 뉴스에 나오는 바다 현상을 관측 자료로 풀어 주는 해설 영상입니다.</p></div>
+    <div><a href="https://maritime-glossary.vercel.app/" target="_blank" rel="noopener"><img class="tshot" src="tool_glossary.jpg?v=2e019407" width="960" height="600" loading="lazy" alt="해양·항만 용어사전 화면. 월파로 검색해 기대월파량·방파설비 등 15개 용어가 한자·영문 대응어와 정의로 나온 모습"></a><h3>해양·항만 용어사전 <a class="go" href="https://maritime-glossary.vercel.app/" target="_blank" rel="noopener">열어 보기 →</a></h3><p>국립해양조사원 용어와 해양수산부 항만용어사전을 합친 3,055개 전문용어를 초성·출처별로 찾는 웹 사전입니다. 한자·영문 대응어도 함께 보여 줍니다.</p></div>
   </div>
 </section>
 
@@ -537,7 +521,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
 <script>
 {
 const harborCam=[0,0,0,0,0];
-const AVH={"b2_sat.jpg":"7b77e2fb","b2_z.txt":"fb5151e8","b3_f.txt":"845798cb","b3_sat.jpg":"b13078f4","b3_z.txt":"9544f99d","busan_in.txt":"a4942fda","busan_sat.jpg":"56e058f6","busan_zb.txt":"9dd9301f","east_sat.jpg":"957d50e0","east_z.txt":"21f58198","haeundae_sat.jpg":"cdfe1e8f","hud_zb.txt":"240ad7f8","marinewatch.jpg":"c79742cb","og.jpg":"acdccc10","south_sat.jpg":"5952e736","south_z.txt":"f464f5ca","thumbs/b2-rip.jpg":"5578a05b","thumbs/b2-sl.jpg":"c887e48b","thumbs/b3-flood.jpg":"e41da532","thumbs/east-beach.jpg":"e0b069a8","thumbs/east-ero.jpg":"2bd8bad3","thumbs/east-flow.jpg":"c0a83a84","thumbs/east-wave.jpg":"1f474686","thumbs/hud-beach.jpg":"e141c9f2","thumbs/hud-flow.jpg":"18c23239","thumbs/hud-over.jpg":"89b160a3","thumbs/port-flow.jpg":"6f42f979","thumbs/port-sed.jpg":"09c86803","thumbs/port-ssc.jpg":"1429c427","thumbs/port-surge.jpg":"4867adcc","thumbs/port-wave.jpg":"4d2bc969","thumbs/south-flow.jpg":"6efda406","thumbs/south-sed.jpg":"2f483d9a","thumbs/south-surge.jpg":"c12a065a","thumbs/west-sed.jpg":"edb61ba4","thumbs/west-slr.jpg":"e9370c7e","thumbs/west-ssc.jpg":"b1d89367","thumbs/west-tide.jpg":"bf7aea38","tool_floodreview.jpg":"e170f011","tool_overtopping.jpg":"71f29dd7","tool_vworld.jpg":"23966d63","tool_xbeach.jpg":"7d3809ed","tools/kds/data/kds_vec.bin":"55d241ee","tools/kds/vendor/THIRD_PARTY.txt":"eadc9cca","tools/overtopping/nomogram/goda_kds_1-10.png":"54f075d3","tools/overtopping/nomogram/goda_kds_1-30.png":"aa7f8fa2","tools/overtopping/nomogram/goda_nomogram_reproduced_1-10.png":"1395534e","tools/overtopping/nomogram/goda_nomogram_reproduced_1-30.png":"f8b6a810","west_sat.jpg":"6e590367","west_z.txt":"a9a49e20"},av=f=>AVH[f]?f+'?v='+AVH[f]:f;
+const AVH={"b2_sat.jpg":"7b77e2fb","b2_z.txt":"fb5151e8","b3_f.txt":"845798cb","b3_sat.jpg":"b13078f4","b3_z.txt":"9544f99d","busan_in.txt":"a4942fda","busan_sat.jpg":"56e058f6","busan_zb.txt":"9dd9301f","east_sat.jpg":"957d50e0","east_z.txt":"21f58198","haeundae_sat.jpg":"cdfe1e8f","hud_zb.txt":"240ad7f8","marinewatch.jpg":"c79742cb","og.jpg":"acdccc10","south_sat.jpg":"5952e736","south_z.txt":"f464f5ca","thumbs/b2-rip.jpg":"5578a05b","thumbs/b2-sl.jpg":"c887e48b","thumbs/b3-flood.jpg":"e41da532","thumbs/east-beach.jpg":"e0b069a8","thumbs/east-ero.jpg":"2bd8bad3","thumbs/east-flow.jpg":"c0a83a84","thumbs/east-wave.jpg":"1f474686","thumbs/hud-beach.jpg":"e141c9f2","thumbs/hud-flow.jpg":"18c23239","thumbs/hud-over.jpg":"89b160a3","thumbs/port-flow.jpg":"6f42f979","thumbs/port-sed.jpg":"09c86803","thumbs/port-ssc.jpg":"1429c427","thumbs/port-surge.jpg":"4867adcc","thumbs/port-wave.jpg":"4d2bc969","thumbs/south-flow.jpg":"6efda406","thumbs/south-sed.jpg":"2f483d9a","thumbs/south-surge.jpg":"c12a065a","thumbs/west-sed.jpg":"edb61ba4","thumbs/west-slr.jpg":"e9370c7e","thumbs/west-ssc.jpg":"b1d89367","thumbs/west-tide.jpg":"bf7aea38","tool_floodreview.jpg":"e170f011","tool_glossary.jpg":"2e019407","tool_overtopping.jpg":"71f29dd7","tool_vworld.jpg":"23966d63","tool_xbeach.jpg":"7d3809ed","tools/kds/data/kds_vec.bin":"55d241ee","tools/kds/vendor/THIRD_PARTY.txt":"eadc9cca","tools/overtopping/nomogram/goda_kds_1-10.png":"54f075d3","tools/overtopping/nomogram/goda_kds_1-30.png":"aa7f8fa2","tools/overtopping/nomogram/goda_nomogram_reproduced_1-10.png":"1395534e","tools/overtopping/nomogram/goda_nomogram_reproduced_1-30.png":"f8b6a810","west_sat.jpg":"6e590367","west_z.txt":"a9a49e20","yt_seadict.jpg":"85d32f14"},av=f=>AVH[f]?f+'?v='+AVH[f]:f;
 const DOM={
  flow:{n:'해수유동',s:'조석과 하천이 만드는 흐름',hot:[3150,3050],d:'외해 경계의 조석과 하천 유량으로 생기는 수위와 흐름을 재현합니다. 모든 연안 해석의 출발점입니다.',
   m:['ADCIRC','EFDC+','Delft3D'],i:['NAO.99Jb·TPXO10 조석 경계','GEBCO 2025 수심, GSHHS 해안선','관측 조위·유속, 하천 유량'],o:['조위·유속 시계열','창조·낙조 유속 벡터도','하구 염분 분포'],
@@ -1616,7 +1600,7 @@ const lin=(arr,t,dt)=>{if(!arr)return null;const f=Math.max(0,Math.min(arr.lengt
 const near=(arr,t,dt)=>arr?arr[Math.max(0,Math.min(arr.length-1,Math.round(t/dt)))]:null;
 const today0=Date.parse(TODAY.t0);
 /* TODAY는 t0부터 48시간(조위)·72시간(파랑) 자료. 지금이 그 48시간 안이면 지금 시각을 쓰고(자동 갱신이 한 번 빠져도 둘째 날 자료로 이어짐),
-   이틀 넘게 갱신되지 않았으면 받은 시점(snap)을 쓴다. 오늘의 바다 카드(v4_ui.js)도 같은 기준 */
+   이틀 넘게 갱신되지 않았으면 받은 시점(snap)을 쓴다. */
 const tdLive=()=>{const h=(Date.now()-today0)/36e5;return h>=0&&h<48};
 const nowH=()=>tdLive()?(Date.now()-today0)/36e5:(Date.parse(TODAY.snap)-today0)/36e5;
 /* 시간 해석의 오늘 창(24시간): 지금이 자료 둘째 날이면 둘째 날을 보여 준다 */
@@ -1916,44 +1900,6 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>{const k=a.getAttribute('hr
       if(b.tagName==='BUTTON'&&!b.classList.contains('th')){const sw=()=>{const i=img();if(i)i.src=av('thumbs/'+b.dataset.a+'.jpg')};b.addEventListener('mouseenter',sw);b.addEventListener('focus',sw)}});
     c.querySelector('.ch').addEventListener('mouseleave',()=>{const i=img();if(i)i.src=av('thumbs/'+a0+'.jpg')})})}
 {const h=location.hash.slice(1);if(Object.hasOwn(ANA,h))openViewer(h,1);else go('port-wave',1)}
-/* 오늘의 바다: 조위관측소 실측·예측 조위(국립해양조사원 API) + 파랑 실측(국가해양관측망)·예보(Open-Meteo) 스냅샷.
-   시각은 모두 KST로 보여 준다(브라우저 시간대와 무관). 지금이 자료 48시간 안이면 지금 시각, 아니면 받은 시점(오늘 모드와 같은 기준).
-   지역 하나에서 오류가 나도 다른 카드는 그리고, 10분마다 다시 그려 자정을 넘겨도 맞춘다 */
-(function(){const G=document.getElementById('seaGrid');if(!G||typeof TODAY==='undefined')return;
-  const t0=Date.parse(TODAY.t0),snap=Date.parse(TODAY.snap);
-  const kst=ms=>new Date(ms+9*36e5).toISOString().slice(0,16).replace('T',' ');
-  const dirK=d=>['북','북동','동','남동','남','남서','서','북서'][Math.round((((d%360)+360)%360)/45)%8];
-  const fmt=h=>{const d=Math.floor(h/24),hh=Math.floor(h%24),mm=Math.round((h%1)*60);const m2=mm===60?0:mm,h2=mm===60?hh+1:hh;return (d?'내일 ':'')+String(h2).padStart(2,'0')+':'+String(m2).padStart(2,'0')};
-  const link={busan:'port-wave',hud:'hud-over',east:'east-wave',west:'west-tide',south:'south-surge'};
-  const fix=v=>typeof v==='number'&&isFinite(v)?v:null;
-  const card=(k,r,hNow,stale)=>{
-    /* 예측 조위: 빈칸은 앞의(채운) 값으로 이어 간다(두 칸 연속 비어도 0 m로 떨어지지 않게) */
-    const tide=r.tide.map(fix),first=tide.find(v=>v!=null)??0,z=[];for(let i=0;i<tide.length;i++)z.push(tide[i]??(i?z[i-1]:first));
-    const dt=1/6,ev=[];for(let i=1;i<z.length-1;i++){if(z[i]>z[i-1]&&z[i]>=z[i+1])ev.push([i*dt,z[i],'고조']);else if(z[i]<z[i-1]&&z[i]<=z[i+1])ev.push([i*dt,z[i],'저조'])}
-    for(let i=ev.length-1;i>0;i--)if(Math.abs(ev[i][1]-ev[i-1][1])<.05){ev.splice(i-1,2);i=Math.min(i,ev.length)}
-    const dOff=stale?0:Math.floor(hNow/24)*24,today=ev.filter(e=>e[0]>=dOff&&e[0]<dOff+24),zi=Math.max(0,Math.min(z.length-1,Math.round(hNow/dt)));
-    /* 실측 조위: 지금에서 30분 안의 가장 최근 값만 */
-    const tobs=(r.tobs||[]).map(fix);let oi=-1;for(let i=Math.min(zi,tobs.length-1);i>=Math.max(0,zi-3);i--)if(tobs[i]!=null){oi=i;break}
-    const useObs=oi>=0,lvNow=useObs?tobs[oi]:z[zi],anom=useObs?lvNow-z[oi]:null;
-    const hsA=r.hs.map(fix),hi=Math.max(0,Math.min(hsA.length-1,Math.round(hNow))),hs=hsA[hi],tp=fix(r.tp[hi]),dir=fix(r.dir[hi]),rest=hsA.slice(hi).filter(v=>v!=null),hsMax=rest.length?Math.max(...rest):null;
-    /* 파랑 실측(첫날 10분 칸): 지금에서 3시간 안의 가장 최근 값만. 둘째 날에는 전날 부이 값을 지금 실측처럼 보이지 않게 */
-    const wo=r.wobs;let wi=-1;if(wo){const n6=Math.round(hNow*6);for(let i=Math.min(n6,wo.hs.length-1);i>=Math.max(0,n6-18);i--)if(fix(wo.hs[i])!=null){wi=i;break}}
-    const wtp=wi>=0?fix(wo.tp[wi]):null,wdir=wi>=0?fix(wo.dir[wi]):null;
-    const W=230,H=64,all=z.concat(tobs.filter(v=>v!=null)),lo=Math.min(...all),up=Math.max(...all),X=h=>h/48*W,Y=v=>6+(up-v)/(up-lo||1)*(H-12);
-    let p='';for(let i=0;i<z.length;i+=2)p+=(i?'L':'M')+X(i*dt).toFixed(1)+' '+Y(z[i]).toFixed(1);
-    let po='';for(let i=0;i<tobs.length;i++){const v=tobs[i];if(v==null)continue;po+=(po?'L':'M')+X(i*dt).toFixed(1)+' '+Y(v).toFixed(1)}
-    let q='';const hm=Math.max(...hsA.slice(0,48).filter(v=>v!=null),.5);for(let i=0;i<48;i++){const v=hsA[i];if(v==null)continue;q+=(q?'L':'M')+X(i).toFixed(1)+' '+(H-2-(v/hm)*(H*0.45)).toFixed(1)}
-    return`<article><h3>${r.n}</h3><p class="st">조위: ${r.stn} 조위관측소${wo?` · 파랑: ${wo.name} 부이`:''}</p>
-      <div class="kv"><div><b>${lvNow>=0?'+':''}${lvNow.toFixed(2)} m</b><span>${stale?(useObs?'받은 시점 실측 조위':'받은 시점 예측 조위'):(useObs?'지금 실측 조위':'지금 예측 조위')}${anom!=null&&Math.abs(anom)>=.05?` · 예측보다 ${anom>0?'+':''}${anom.toFixed(2)} m`:''}</span></div>
-      <div><b>${wi>=0?fix(wo.hs[wi]).toFixed(1)+' m':hs!=null?hs.toFixed(1)+' m':'–'}</b><span>${wi>=0?`실측 파고 · ${wtp!=null?wtp.toFixed(0)+' s':''}${wdir!=null?' · '+dirK(wdir):''}`:`예보 유의파고 · ${tp?tp.toFixed(0)+' s':'–'}${dir!=null?' · '+dirK(dir):''}`}</span></div></div>
-      <ul>${today.map(e=>`<li><i>${e[2]}</i>${fmt(e[0]-dOff)} ${e[1]>=0?'+':''}${e[1].toFixed(2)} m</li>`).join('')}</ul>
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${r.n} 48시간 조위와 유의파고"><line x1="${X(24)}" x2="${X(24)}" y1="0" y2="${H}" stroke="#1f4757"/><path d="${q}" fill="none" stroke="#ff6a2b" stroke-width="1.4" opacity=".8"/><path d="${p}" fill="none" stroke="#4cc3cf" stroke-width="1.6" stroke-dasharray="${po?'3 2':''}"/>${po?`<path d="${po}" fill="none" stroke="#e8f2f5" stroke-width="1.6"/>`:''}<line x1="${X(hNow)}" x2="${X(hNow)}" y1="0" y2="${H}" stroke="#e8f2f5" stroke-opacity=".5"/></svg>
-      <p class="st ft">앞으로 최대 예보 파고 ${hsMax!=null?hsMax.toFixed(1)+' m':'–'} · <a href="#${link[k]}">해석 열기 →</a></p></article>`};
-  const render=()=>{let hNow=(Date.now()-t0)/36e5;const stale=!(hNow>=0&&hNow<48);if(stale)hNow=Math.max(0,Math.min(47.9,(snap-t0)/36e5));
-    G.innerHTML=Object.entries(TODAY.reg).map(([k,r])=>{try{return card(k,r,hNow,stale)}catch(e){return`<article><h3>${r&&r.n||k}</h3><p class="st">자료를 표시할 수 없습니다</p></article>`}}).join('');
-    document.getElementById('seaNote').innerHTML=`그래프: 조위 실측(흰색)·예측(청록 점선), 예보 유의파고(주황). 자료 기준 ${kst(snap)} (KST)${stale?' · 받은 시점의 값을 보여 주고 있습니다':''}. 조위: 국립해양조사원 조위관측소 실측·예측 조위(공공데이터포털 API), 높이는 평균해면 기준으로 환산. 파랑 실측: 국가해양관측망 해양관측부이. 파랑 예보: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> Marine(CC BY 4.0).`};
-  render();setInterval(render,6e5);
-})();
 
 }
 </script>
