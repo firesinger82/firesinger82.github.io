@@ -454,6 +454,8 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
 .envg.m3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .envh{font-size:14px;letter-spacing:.06em;color:var(--aqua);font-weight:500;margin:clamp(30px,4vw,44px) 0 0}
 .envh+.envg{margin-top:12px}
+.envg .wide{grid-column:1/-1}
+.envg .go{font-family:"IBM Plex Sans KR",system-ui,sans-serif;font-size:14px;font-weight:500;color:var(--aqua);margin-left:12px;white-space:nowrap}
 .goal blockquote{margin:0;font-family:"Noto Serif KR",serif;font-weight:500;font-size:clamp(26px,3.6vw,46px);line-height:1.28;letter-spacing:-.03em;max-width:20em}
 .goal blockquote em{font-style:normal;color:var(--aqua)}
 .path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px;margin-top:36px;border-top:1px solid var(--line);padding-top:20px;max-width:960px}
@@ -475,6 +477,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
   </div>
   <h3 class="envh">직접 만든 도구</h3>
   <div class="envg">
+    <div class="wide"><h3>MarineWatch <a class="go" href="https://firesinger82.github.io/marinewatch/" target="_blank" rel="noopener">열어 보기 →</a></h3><p>동북아 173개 항만의 파고·바람 예보와 조위를 지도 한 화면에서 보는 해양 대시보드입니다. 직접 접속해 쓸 수 있으며, 개인 PC 서버라 꺼져 있을 때가 있습니다.</p></div>
     <div><h3>VWorld DEM Studio</h3><p>지도에서 영역을 그리면 VWorld DEM·토지피복·위성영상을 같은 좌표계와 범위로 받고, 빈칸과 대체 해상도를 점검합니다. 이 페이지의 실측 지형과 위성영상도 이 도구로 받았습니다.</p></div>
     <div><h3>FloodReview</h3><p>과업 착수 전 대상지의 침수흔적도, 해안침수예상도(100년), 하천 범람·도시침수 지도를 한 화면에 겹쳐 보고, 출처·범례와 함께 검토 자료로 저장합니다.</p></div>
     <div><h3>KDS 64 기준 검색</h3><p>항만·어항 설계기준(KDS 64), 표준시방서(KCS 64), KPCS 원문을 조문 번호, 문구, 표, 식 번호로 찾는 AI 에이전트용 도구(MCP)입니다. 공식 사이트와 개정일도 대조합니다.</p></div>
