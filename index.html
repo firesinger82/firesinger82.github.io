@@ -96,7 +96,7 @@ html.viewing,html.viewing body{overflow:hidden}
 
 <header class="wrap bar">
   <b>Firesinger<i>.</i></b>
-  <nav aria-label="주요 메뉴"><a href="#scenes">디지털 트윈</a><a href="#mw">MarineWatch</a><a href="#career">경력</a><a href="#tech">기술</a><a href="#projects">프로젝트</a><a href="#env">모델·도구</a></nav>
+  <nav aria-label="주요 메뉴"><a href="#scenes">디지털 트윈</a><a href="#mw">MarineWatch</a><a href="#ai">항만 AI</a><a href="#career">경력</a><a href="#tech">기술</a><a href="#projects">프로젝트</a><a href="#env">모델·도구</a></nav>
 </header>
 
 <section class="wrap mast">
@@ -390,6 +390,24 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
     </div>
   </div>
 </section>
+<section id="ai" class="wrap sec">
+  <p class="kick">직접 만든 서비스 · 항만 AI</p>
+  <h2>설계 기준을 피지컬 AI의 안전 한계로 씁니다</h2>
+  <p class="lead">자동화 크레인·무인 이송 장비가 늘어나는 항만에서, 파고·풍속 기준을 사람과 장비가 함께 따르는 안전 한계로 바꾸는 시제품입니다.</p>
+  <div class="mwg">
+    <a class="mwshot" href="https://firesinger82.github.io/marinewatch/guardrail/" target="_blank" rel="noopener" aria-label="AI 해양환경 가드레일 열기 (새 창)"><img src="guardrail.jpg?v=1f14573b" width="1200" height="720" loading="lazy" alt="AI 해양환경 가드레일 화면. 왼쪽은 전국 173개 항만의 단계별 수와 위험 순위 지도, 오른쪽은 감포항의 72시간 경보 단계 색띠, 파고·풍속 그래프, 3단계 판정 카드, 연계 API 응답"></a>
+    <div class="mwt">
+      <ul>
+        <li><b>판정</b>173개 항만의 72시간 파고·풍속 예보를 정상·주의·경계·위험 4단계로</li>
+        <li><b>3단계</b>정보 제공 → 판단 추천 → 선택적 자동 개입(조건 충족 여부만 판정)</li>
+        <li><b>연계</b>장비·운영 시스템이 같은 판정을 API(JSON)로 받음</li>
+        <li><b>이상징후</b>이번 달 평상시 파고(46년 후측 파랑) 상위 10%·최대와 비교</li>
+      </ul>
+      <a class="mwgo" href="https://firesinger82.github.io/marinewatch/guardrail/" target="_blank" rel="noopener">가드레일 열기 →</a>
+      <p class="mwnote">시제품 · 판정 기준은 예시값(파고 1.5/2.5/3.5 m, 풍속 10/15/20 m/s)이며, 실제 운영에서는 항만·선석별 설계 기준으로 바꿉니다</p>
+    </div>
+  </div>
+</section>
 <section id="career" class="wrap sec">
   <p class="kick">경력</p>
   <h2>현장 조사에서 수치모델까지, 20년 가까이 바다를 다뤄 왔습니다</h2>
@@ -521,7 +539,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
 <script>
 {
 const harborCam=[0,0,0,0,0];
-const AVH={"b2_sat.jpg":"7b77e2fb","b2_z.txt":"fb5151e8","b3_f.txt":"845798cb","b3_sat.jpg":"b13078f4","b3_z.txt":"9544f99d","busan_in.txt":"a4942fda","busan_sat.jpg":"56e058f6","busan_zb.txt":"9dd9301f","east_sat.jpg":"957d50e0","east_z.txt":"21f58198","haeundae_sat.jpg":"cdfe1e8f","hud_zb.txt":"240ad7f8","marinewatch.jpg":"c79742cb","og.jpg":"acdccc10","south_sat.jpg":"5952e736","south_z.txt":"f464f5ca","thumbs/b2-rip.jpg":"5578a05b","thumbs/b2-sl.jpg":"c887e48b","thumbs/b3-flood.jpg":"e41da532","thumbs/east-beach.jpg":"e0b069a8","thumbs/east-ero.jpg":"2bd8bad3","thumbs/east-flow.jpg":"c0a83a84","thumbs/east-wave.jpg":"1f474686","thumbs/hud-beach.jpg":"e141c9f2","thumbs/hud-flow.jpg":"18c23239","thumbs/hud-over.jpg":"89b160a3","thumbs/port-flow.jpg":"6f42f979","thumbs/port-sed.jpg":"09c86803","thumbs/port-ssc.jpg":"1429c427","thumbs/port-surge.jpg":"4867adcc","thumbs/port-wave.jpg":"4d2bc969","thumbs/south-flow.jpg":"6efda406","thumbs/south-sed.jpg":"2f483d9a","thumbs/south-surge.jpg":"c12a065a","thumbs/west-sed.jpg":"edb61ba4","thumbs/west-slr.jpg":"e9370c7e","thumbs/west-ssc.jpg":"b1d89367","thumbs/west-tide.jpg":"bf7aea38","tool_floodreview.jpg":"e170f011","tool_glossary.jpg":"2e019407","tool_overtopping.jpg":"71f29dd7","tool_vworld.jpg":"23966d63","tool_xbeach.jpg":"7d3809ed","tools/kds/data/kds_vec.bin":"55d241ee","tools/kds/vendor/THIRD_PARTY.txt":"eadc9cca","tools/overtopping/nomogram/goda_kds_1-10.png":"54f075d3","tools/overtopping/nomogram/goda_kds_1-30.png":"aa7f8fa2","tools/overtopping/nomogram/goda_nomogram_reproduced_1-10.png":"1395534e","tools/overtopping/nomogram/goda_nomogram_reproduced_1-30.png":"f8b6a810","west_sat.jpg":"6e590367","west_z.txt":"a9a49e20","yt_seadict.jpg":"85d32f14"},av=f=>AVH[f]?f+'?v='+AVH[f]:f;
+const AVH={"b2_sat.jpg":"7b77e2fb","b2_z.txt":"fb5151e8","b3_f.txt":"845798cb","b3_sat.jpg":"b13078f4","b3_z.txt":"9544f99d","busan_in.txt":"a4942fda","busan_sat.jpg":"56e058f6","busan_zb.txt":"9dd9301f","east_sat.jpg":"957d50e0","east_z.txt":"21f58198","guardrail.jpg":"1f14573b","haeundae_sat.jpg":"cdfe1e8f","hud_zb.txt":"240ad7f8","marinewatch.jpg":"c79742cb","og.jpg":"acdccc10","south_sat.jpg":"5952e736","south_z.txt":"f464f5ca","thumbs/b2-rip.jpg":"5578a05b","thumbs/b2-sl.jpg":"c887e48b","thumbs/b3-flood.jpg":"e41da532","thumbs/east-beach.jpg":"e0b069a8","thumbs/east-ero.jpg":"2bd8bad3","thumbs/east-flow.jpg":"c0a83a84","thumbs/east-wave.jpg":"1f474686","thumbs/hud-beach.jpg":"e141c9f2","thumbs/hud-flow.jpg":"18c23239","thumbs/hud-over.jpg":"89b160a3","thumbs/port-flow.jpg":"6f42f979","thumbs/port-sed.jpg":"09c86803","thumbs/port-ssc.jpg":"1429c427","thumbs/port-surge.jpg":"4867adcc","thumbs/port-wave.jpg":"4d2bc969","thumbs/south-flow.jpg":"6efda406","thumbs/south-sed.jpg":"2f483d9a","thumbs/south-surge.jpg":"c12a065a","thumbs/west-sed.jpg":"edb61ba4","thumbs/west-slr.jpg":"e9370c7e","thumbs/west-ssc.jpg":"b1d89367","thumbs/west-tide.jpg":"bf7aea38","tool_floodreview.jpg":"e170f011","tool_glossary.jpg":"2e019407","tool_overtopping.jpg":"71f29dd7","tool_vworld.jpg":"23966d63","tool_xbeach.jpg":"7d3809ed","tools/kds/data/kds_vec.bin":"55d241ee","tools/kds/vendor/THIRD_PARTY.txt":"eadc9cca","tools/overtopping/nomogram/goda_kds_1-10.png":"54f075d3","tools/overtopping/nomogram/goda_kds_1-30.png":"aa7f8fa2","tools/overtopping/nomogram/goda_nomogram_reproduced_1-10.png":"1395534e","tools/overtopping/nomogram/goda_nomogram_reproduced_1-30.png":"f8b6a810","west_sat.jpg":"6e590367","west_z.txt":"a9a49e20","yt_seadict.jpg":"85d32f14"},av=f=>AVH[f]?f+'?v='+AVH[f]:f;
 const DOM={
  flow:{n:'해수유동',s:'조석과 하천이 만드는 흐름',hot:[3150,3050],d:'외해 경계의 조석과 하천 유량으로 생기는 수위와 흐름을 재현합니다. 모든 연안 해석의 출발점입니다.',
   m:['ADCIRC','EFDC+','Delft3D'],i:['NAO.99Jb·TPXO10 조석 경계','GEBCO 2025 수심, GSHHS 해안선','관측 조위·유속, 하천 유량'],o:['조위·유속 시계열','창조·낙조 유속 벡터도','하구 염분 분포'],
