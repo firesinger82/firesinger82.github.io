@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1100">
+<meta name="robots" content="noindex">
+<title>CADMAS-SURF/3D Preprocessor</title>
+<style>
+:root {
+  --bg: #f8f9fa; --sidebar: #ffffff; --card: #f0f2f5; --border: #d0d5dd;
+  --accent: #2563eb; --accent2: #0891b2; --success: #059669; --warn: #d97706; --danger: #dc2626;
+  --text: #1e293b; --text2: #475569; --text3: #94a3b8;
+  --obst: rgba(71,85,105,0.7); --porous: rgba(217,119,6,0.45);
+  --water: rgba(37,99,235,0.15); --waterline: #2563eb;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Malgun Gothic','Segoe UI',sans-serif; background:var(--bg); color:var(--text); overflow:hidden; height:100vh; font-size:15px; }
+#app { display:flex; flex-direction:column; height:100vh; }
+
+#header { display:flex; align-items:center; gap:12px; padding:10px 20px; background:#fff; border-bottom:2px solid var(--border); min-height:52px; }
+#header h1 { font-size:18px; font-weight:700; color:var(--accent); }
+#header .info { font-size:14px; color:var(--text2); margin-left:auto; }
+.btn { padding:8px 16px; border:none; border-radius:6px; cursor:pointer; font-size:14px; font-weight:600; transition:all .15s; }
+.btn:hover { filter:brightness(0.92); }
+.btn-accent { background:var(--accent); color:#fff; }
+.btn-success { background:var(--success); color:#fff; }
+.btn-warn { background:var(--warn); color:#fff; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-ghost { background:#fff; color:var(--text2); border:1.5px solid var(--border); }
+.btn-ghost:hover { background:var(--card); }
+.btn-sm { padding:5px 12px; font-size:13px; }
+
+#main { display:flex; flex:1; overflow:hidden; }
+#sidebar { width:380px; min-width:380px; background:#fff; border-right:2px solid var(--border); display:flex; flex-direction:column; }
+#viewport { flex:1; display:flex; flex-direction:column; position:relative; background:var(--bg); }
+
+.tabs { display:flex; border-bottom:2px solid var(--border); background:#fafbfc; }
+.tab { flex:1; padding:10px 4px; text-align:center; font-size:13px; font-weight:700; cursor:pointer; color:var(--text3); border-bottom:3px solid transparent; transition:all .15s; letter-spacing:-0.3px; }
+.tab:hover { color:var(--tab-color, var(--text2)); background:#f0f2f5; }
+.tab.active { color:var(--tab-color, var(--accent)); border-bottom-color:var(--tab-color, var(--accent)); background:#fff; }
+
+.panel { display:none; flex:1; overflow-y:auto; padding:16px; }
+.panel.active { display:block; }
+.section { margin-bottom:20px; }
+.section h3 { font-size:15px; font-weight:700; color:var(--accent2); margin-bottom:10px; padding-bottom:4px; border-bottom:1.5px solid var(--card); }
+.form-row { display:flex; gap:8px; margin-bottom:8px; }
+.form-group { flex:1; }
+.form-group label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:3px; text-transform:uppercase; letter-spacing:0.3px; }
+.form-group input, .form-group select {
+  width:100%; padding:8px 10px; background:#fff; border:1.5px solid var(--border);
+  color:var(--text); border-radius:5px; font-size:14px; font-family:inherit;
+}
+.form-group input:focus, .form-group select:focus { border-color:var(--accent); outline:none; box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+
+.zone-list { margin-top:8px; }
+.zone-item { display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--card); border-radius:5px; margin-bottom:4px; font-size:14px; font-family:'Consolas','D2Coding',monospace; }
+.zone-item .vals { flex:1; color:var(--text2); }
+.zone-item .remove { cursor:pointer; color:var(--danger); font-size:18px; font-weight:bold; opacity:0.6; }
+.zone-item .remove:hover { opacity:1; }
+
+.struct-item { display:flex; align-items:center; gap:8px; padding:7px 10px; background:var(--card); border-radius:5px; margin-bottom:4px; font-size:13px; }
+.struct-item .badge { padding:2px 8px; border-radius:4px; font-size:12px; font-weight:700; }
+.struct-item .badge.obst { background:#64748b; color:#fff; }
+.struct-item .badge.porous { background:#d97706; color:#fff; }
+
+.info-box { background:var(--card); border:1.5px solid var(--border); border-radius:6px; padding:10px 12px; font-size:14px; color:var(--text2); margin-bottom:10px; line-height:1.6; }
+.info-box code { color:var(--accent); font-family:'Consolas',monospace; font-weight:600; }
+
+#canvas { display:block; cursor:crosshair; }
+#statusbar { display:flex; gap:20px; padding:6px 16px; background:#fff; border-top:2px solid var(--border); font-size:13px; color:var(--text2); font-family:'Consolas','D2Coding',monospace; }
+
+.tool-selector { display:flex; gap:6px; margin-bottom:10px; }
+.tool-btn { flex:1; padding:10px; text-align:center; font-size:14px; font-weight:600; border:2px solid var(--border); background:#fff; color:var(--text2); border-radius:6px; cursor:pointer; transition:all .15s; }
+.tool-btn:hover { background:var(--card); }
+.tool-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(37,99,235,0.06); }
+
+.help-btn { display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--border);color:var(--text2);font-size:11px;font-weight:700;cursor:help;margin-left:6px;vertical-align:middle;position:relative; }
+.help-btn:hover { background:var(--accent);color:#fff; }
+.help-btn:hover .tip { display:block; }
+.help-btn .tip { display:none;position:fixed;width:280px;max-width:50vw;padding:10px 12px;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:400;line-height:1.6;border-radius:6px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,0.4);white-space:normal;pointer-events:none; }
+.file-preview { background:#1e293b; border-radius:6px; padding:12px; font-family:'Consolas','D2Coding',monospace; font-size:12px; color:#93c5fd; max-height:350px; overflow:auto; white-space:pre; line-height:1.5; margin-bottom:10px; }
+.export-btns { display:flex; gap:8px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>CADMAS-SURF/3D Preprocessor</h1>
+    <button class="btn btn-accent btn-sm" onclick="document.getElementById('header-import').click()">Import data.in</button>
+    <input type="file" id="header-import" accept=".in,.dat,.txt" onchange="importDataIn(this)" style="display:none">
+    <button class="btn btn-ghost btn-sm" onclick="loadTutorial()">Tutorial</button>
+    <span class="info" style="margin-left:12px;font-size:12px;color:var(--text3)">공개판 · PC 화면용 · 입력 파일만 만들고 계산은 하지 않습니다</span>
+    <span class="info" id="cellInfo">-</span>
+  </div>
+  <div id="main">
+    <div id="sidebar">
+      <div class="tabs">
+        <div class="tab active" data-tab="wave" style="--tab-color:#2563eb" title="파랑조건, 도메인설계, Froude축척">Wave</div>
+        <div class="tab" data-tab="grid" style="--tab-color:#059669" title="X/Y/Z 격자 zone 정의">Grid</div>
+        <div class="tab" data-tab="struct" style="--tab-color:#d97706" title="구조물/게이지 배치, DXF import">Structure</div>
+        <div class="tab" data-tab="settings" style="--tab-color:#6366f1" title="시간,경계조건,솔버,MPI">Settings</div>
+        <div class="tab" data-tab="export" style="--tab-color:#dc2626" title="파일 미리보기 및 다운로드">Export</div>
+      </div>
+
+      <!-- GRID -->
+      <div class="panel" id="panel-grid">
+        <div class="section">
+          <h3>X Direction <span class="help-btn">?<span class="tip">파 진행 방향. 비균등 격자 권장.<br><b>구조물 부근:</b> dx=0.5m 이하 (파장/40)<br><b>외해:</b> dx=파장/20 이하<br>여러 zone으로 점진적 변화.</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>Start (m)</label><input type="number" id="zx-start" value="0" step="0.1"></div>
+            <div class="form-group"><label>End (m)</label><input type="number" id="zx-end" value="26" step="0.1"></div>
+            <div class="form-group"><label>dx (m)</label><input type="number" id="zx-dx" value="0.1" step="0.01" min="0.001"></div>
+            <div class="form-group"><label>&nbsp;</label><button class="btn btn-accent btn-sm" onclick="addZone('x')">+ Add</button></div>
+          </div>
+          <div class="zone-list" id="zones-x"></div>
+        </div>
+        <div class="section">
+          <h3>Y Direction</h3>
+          <div class="form-row">
+            <div class="form-group"><label>Start</label><input type="number" id="zy-start" value="0" step="0.1"></div>
+            <div class="form-group"><label>End</label><input type="number" id="zy-end" value="1" step="0.1"></div>
+            <div class="form-group"><label>dy</label><input type="number" id="zy-dx" value="0.2" step="0.01" min="0.001"></div>
+            <div class="form-group"><label>&nbsp;</label><button class="btn btn-accent btn-sm" onclick="addZone('y')">+ Add</button></div>
+          </div>
+          <div class="zone-list" id="zones-y"></div>
+        </div>
+        <div class="section">
+          <h3>Z Direction</h3>
+          <div class="form-row">
+            <div class="form-group"><label>Start</label><input type="number" id="zz-start" value="0" step="0.1"></div>
+            <div class="form-group"><label>End</label><input type="number" id="zz-end" value="4" step="0.1"></div>
+            <div class="form-group"><label>dz</label><input type="number" id="zz-dx" value="0.1" step="0.01" min="0.001"></div>
+            <div class="form-group"><label>&nbsp;</label><button class="btn btn-accent btn-sm" onclick="addZone('z')">+ Add</button></div>
+          </div>
+          <div class="zone-list" id="zones-z"></div>
+        </div>
+        <div class="info-box" id="gridSummary">Grid not defined. Add zones above.</div>
+      </div>
+
+      <!-- STRUCTURE -->
+      <div class="panel" id="panel-struct">
+        <!-- Undo/Redo -->
+        <div style="display:flex;gap:6px;margin-bottom:10px;align-items:center">
+          <button class="btn btn-ghost btn-sm" onclick="structUndo()" id="btn-undo" disabled>&#8617; Undo</button>
+          <button class="btn btn-ghost btn-sm" onclick="structRedo()" id="btn-redo" disabled>&#8618; Redo</button>
+          <span style="margin-left:auto;font-size:12px;color:var(--text3)" id="struct-count">0 structures</span>
+        </div>
+
+        <div class="section">
+          <h3>Drawing Tool <span class="help-btn">?<span class="tip"><b>OBST:</b> 불투과체 (케이슨, 콘크리트)<br><b>POROUS:</b> 다공질체 (사석, 피복석)<br><b>Slope:</b> 경사면 자동 생성<br><b>Select:</b> 클릭/드래그 선택 → 이동/복사/삭제<br><b>GAUGE:</b> 수위/압력 관측점<br><b>Erase:</b> 영역 삭제</span></span></h3>
+          <div class="tool-selector">
+            <div class="tool-btn active" data-tool="obst" onclick="setTool('obst')">OBST</div>
+            <div class="tool-btn" data-tool="porous" onclick="setTool('porous')">POROUS</div>
+            <div class="tool-btn" data-tool="trapezoid" onclick="setTool('trapezoid')">Slope</div>
+            <div class="tool-btn" data-tool="select" onclick="setTool('select')">Select</div>
+            <div class="tool-btn" data-tool="gauge" onclick="setTool('gauge')">GAUGE</div>
+            <div class="tool-btn" data-tool="erase" onclick="setTool('erase')">Erase</div>
+          </div>
+
+          <!-- Material Preset -->
+          <div id="preset-opts">
+            <div class="form-row">
+              <div class="form-group"><label>Material Preset</label>
+                <select id="material-preset" onchange="applyPreset()">
+                  <option value="custom">Custom</option>
+                  <optgroup label="Impermeable (OBST)">
+                    <option value="caisson">케이슨 (Caisson)</option>
+                    <option value="crown">상부콘크리트 (Crown Wall)</option>
+                    <option value="seawall">호안 (Seawall)</option>
+                  </optgroup>
+                  <optgroup label="Porous (POROUS)">
+                    <option value="armor">피복석 (Armor, n=0.45)</option>
+                    <option value="core">속채움 (Core, n=0.35)</option>
+                    <option value="foundation">기초사석 (Foundation, n=0.30)</option>
+                    <option value="tetrapod">소파블록 (TTP, n=0.50)</option>
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="porous-opts" style="display:none">
+            <div class="form-row">
+              <div class="form-group"><label>Cd (drag coeff)</label><input type="number" id="porous-cd" value="0" step="0.01"></div>
+              <div class="form-group"><label>Porosity (0~1)</label><input type="number" id="porous-val" value="0.5" step="0.01" min="0" max="1"></div>
+            </div>
+          </div>
+
+          <!-- Trapezoid options -->
+          <div id="trap-opts" style="display:none">
+            <div class="form-row">
+              <div class="form-group"><label>Material</label>
+                <select id="trap-type"><option value="obst">OBST</option><option value="porous" selected>POROUS</option></select>
+              </div>
+              <div class="form-group"><label>Slope (V:H)</label>
+                <select id="trap-slope">
+                  <option value="0.5">1:2</option>
+                  <option value="0.667">1:1.5</option>
+                  <option value="0.75">1:1.33</option>
+                  <option value="1">1:1</option>
+                  <option value="1.333">1:0.75</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </div>
+            </div>
+            <div class="info-box">Canvas에서 경사면 시작점(하단) 클릭 후 드래그하여 높이 결정.<br>경사 방향: 좌→우 또는 우→좌 자동 판단.</div>
+          </div>
+
+          <!-- Select options -->
+          <div id="select-opts" style="display:none">
+            <div style="display:flex;gap:6px;margin-bottom:8px">
+              <button class="btn btn-ghost btn-sm" onclick="copySelected()">Copy</button>
+              <button class="btn btn-ghost btn-sm" onclick="moveSelected(-1,0)">&#8592;</button>
+              <button class="btn btn-ghost btn-sm" onclick="moveSelected(1,0)">&#8594;</button>
+              <button class="btn btn-ghost btn-sm" onclick="moveSelected(0,-1)">&#8595;</button>
+              <button class="btn btn-ghost btn-sm" onclick="moveSelected(0,1)">&#8593;</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteSelected()">Delete</button>
+            </div>
+            <div id="select-info" class="info-box">Canvas 클릭: 구조물 선택. 선택 후 이동/복사/삭제.</div>
+          </div>
+
+          <div id="gauge-opts" style="display:none">
+            <div class="form-row">
+              <div class="form-group"><label>Measure</label>
+                <select id="gauge-var" onchange="toggleGaugeK()"><option value="W-LEVEL" selected>W-LEVEL (Water Level)</option><option value="P">P (Pressure)</option><option value="V">V (Velocity)</option><option value="F">F (VOF)</option></select>
+              </div>
+              <div class="form-group"><label>k start</label><input type="number" id="gauge-k1" value="1" min="1"></div>
+              <div class="form-group"><label>k end</label><input type="number" id="gauge-k2" value="30" min="1"></div>
+            </div>
+            <div class="info-box">Canvas 클릭: 해당 X 위치에 연직 게이지 배치</div>
+          </div>
+          <div class="info-box" id="tool-help">Left drag: draw rectangle / Right drag: pan / Scroll: zoom</div>
+        </div>
+
+        <!-- Precise Input -->
+        <div class="section">
+          <h3>Precise Input <span class="help-btn">?<span class="tip">실좌표(m)로 정확한 위치에 구조물 배치.<br>X/Z 좌표 입력 → 해당 격자 셀에 자동 매핑.</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>X start (m)</label><input type="number" id="pi-x1" step="0.1"></div>
+            <div class="form-group"><label>X end (m)</label><input type="number" id="pi-x2" step="0.1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Z start (m)</label><input type="number" id="pi-z1" step="0.1"></div>
+            <div class="form-group"><label>Z end (m)</label><input type="number" id="pi-z2" step="0.1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>&nbsp;</label><button class="btn btn-accent btn-sm" onclick="addPrecise()" style="width:100%">+ Add at Coordinates</button></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>Gauges <button class="btn btn-ghost btn-sm" style="float:right" onclick="clearGauges()">Clear</button></h3>
+          <div id="gauge-list" style="max-height:120px;overflow-y:auto"></div>
+        </div>
+        <div class="section">
+          <h3>Structure File (.st.json)</h3>
+          <div class="form-row">
+            <button class="btn btn-accent btn-sm" onclick="document.getElementById('st-import').click()" style="flex:1">Import .st.json</button>
+            <input type="file" id="st-import" accept=".json,.st.json" onchange="importStJson(this)" style="display:none">
+            <button class="btn btn-success btn-sm" onclick="exportStJson()" style="flex:1">Export .st.json</button>
+          </div>
+          <div class="info-box" style="font-size:12px;margin-top:6px">폴리곤 기반 구조물 파일. DXF→st.json 변환 후 여기서 불러오기.</div>
+        </div>
+        <div class="section">
+          <h3>Structures <button class="btn btn-ghost btn-sm" style="float:right" onclick="clearStructures()">Clear All</button></h3>
+          <div id="struct-list" style="max-height:250px;overflow-y:auto"></div>
+        </div>
+      </div>
+
+      <!-- WAVE -->
+      <div class="panel active" id="panel-wave">
+        <div class="section">
+          <h3>Wave Generation</h3>
+          <div class="form-row" style="margin-bottom:10px">
+            <div class="form-group">
+              <label>Method <span class="help-btn">?<span class="tip"><b>Boundary:</b> X- 경계에서 입사. 반사파 재흡수 가능.<br><b>Internal Source:</b> 도메인 내부 소스. 양방향 전파, 감쇠영역 필요.</span></span></label>
+              <select id="wave-method" onchange="updateWaveUI()">
+                <option value="bc">Boundary (X- BC)</option>
+                <option value="src">Internal Source</option>
+              </select>
+            </div>
+            <div class="form-group" id="fg-src-cell" style="display:none">
+              <label>Source Cell (i)</label>
+              <input type="number" id="wave-src-cell" value="300" min="1">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label>Wave Type <span class="help-btn">?<span class="tip"><b>Regular (Stream):</b> 비선형 규칙파. 고차 이론 적용.<br><b>Regular (Matrix):</b> MTB 파일 기반 규칙파.<br><b>Irregular (JONSWAP):</b> 불규칙파. 실해역 파랑 재현용. 대부분 이걸 사용.</span></span></label>
+            <select id="wave-type" onchange="updateWaveUI()">
+              <option value="stream">Regular (Stream Function)</option>
+              <option value="matrix-reg">Regular (Matrix/MTB)</option>
+              <option value="matrix-irreg">Irregular (JONSWAP/MTB)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Water Level (m) <span class="help-btn">?<span class="tip">정수면의 Z좌표. 바닥이 Z=0이면 수심과 동일.<br>MATE W-LEVEL 값으로 사용됨.</span></span></label><input type="number" id="wave-wl" value="1.0" step="0.01" onchange="syncDepth()"></div>
+            <div class="form-group"><label>Seabed Z (m)</label><input type="number" id="wave-seabed" value="0" step="0.01" onchange="syncDepth()"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Water Depth (m)</label><input type="number" id="wave-depth" value="1.0" step="0.01" readonly style="background:#f0f2f5;font-weight:700"></div>
+          </div>
+        </div>
+        <div class="section" id="sec-regular">
+          <h3>Regular Wave Parameters <span class="help-btn">?<span class="tip">규칙파 설정.<br><b>Stream Function:</b> 비선형 파 이론 (고차 정확)<br><b>Matrix/MTB:</b> 수치 파형 파일 생성</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>Height H (m)</label><input type="number" id="wave-h" value="0.75" step="0.01"></div>
+            <div class="form-group"><label>Period T (s)</label><input type="number" id="wave-t" value="15.0" step="0.1"></div>
+          </div>
+          <div class="form-group" id="fg-order"><label>Stream Order</label><input type="number" id="wave-order" value="10" min="1" max="20"></div>
+        </div>
+        <div class="section" id="sec-irreg" style="display:none">
+          <h3>Irregular Wave (JONSWAP) <span class="help-btn">?<span class="tip">불규칙파 설정. JONSWAP 스펙트럼 기반 다성분파 생성.<br><b>Hs:</b> 유의파고<br><b>Tp:</b> 첨두주기<br><b>Gamma:</b> 첨두증대계수 (3.3 표준)<br><b>Components:</b> 성분파 수 (150 권장)</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>Hs (m)</label><input type="number" id="wave-hs" value="1.0" step="0.01"></div>
+            <div class="form-group"><label>Tp (s)</label><input type="number" id="wave-tp" value="8.0" step="0.1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Gamma</label><input type="number" id="wave-gamma" value="3.3" step="0.1"></div>
+            <div class="form-group"><label>Components</label><input type="number" id="wave-ncomp" value="150" min="10" max="500"></div>
+          </div>
+          <div class="form-group"><label>Duration (s)</label><input type="number" id="wave-dur" value="600" step="1"></div>
+        </div>
+        <div class="section">
+          <h3>Damping Zone <span class="help-btn">?<span class="tip">파 반사 방지용 감쇠영역.<br>내부소스 사용 시 X+ 끝에 배치 필수.<br>경계 조파(Boundary) 시에는 불필요할 수 있음.</span></span></h3>
+          <div class="form-row" style="align-items:center">
+            <div class="form-group" style="flex:0 0 auto"><label>Enable</label><input type="checkbox" id="damp-on" onchange="render()" style="width:auto;margin-top:4px"></div>
+            <div class="form-group"><label>Start X (m)</label><input type="number" id="damp-start" value="0" step="0.1" onchange="render()"></div>
+            <div class="form-group"><label>End X (m)</label><input type="number" id="damp-end" value="5" step="0.1" onchange="render()"></div>
+          </div>
+        </div>
+        <div class="section" id="sec-mtb-opts" style="display:none">
+          <h3>MTB Options <span class="help-btn">?<span class="tip">Matrix/MTB 파 생성 설정.<br><b>dt:</b> MTB 파일 시간 간격 (0.05s 기본)<br><b>Z Levels:</b> 연직 분할 수. 높을수록 정밀하지만 파일 커짐.</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>dt (s)</label><input type="number" id="mtb-dt" value="0.05" step="0.001"></div>
+            <div class="form-group"><label>Z Levels</label><input type="number" id="mtb-nz" value="20" min="5" max="100"></div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Experiment Design <span class="help-btn">?<span class="tip">파랑조건 기반 도메인 자동 설계.<br><b>구조물 앞 거리:</b> factor×L + 3H<br><b>소파장치 거리:</b> absorber×L<br><b>파고계:</b> 구조물 앞 1.5L부터 L 간격<br><b>분석시간:</b> 최소 200T, 권장 400T</span></span> <button class="btn btn-accent btn-sm" style="float:right" onclick="calcExperiment()">Calculate</button></h3>
+          <div class="form-row">
+            <div class="form-group"><label>구조물 폭 (m) <span class="help-btn">?<span class="tip">구조물 X방향 폭. 없으면 0 입력.</span></span></label><input type="number" id="exp-struct-w" value="0" step="0.1" min="0"></div>
+            <div class="form-group"><label>전파거리 배수 (×L) <span class="help-btn">?<span class="tip">소스→구조물 사이 거리. 3L 이상 권장.</span></span></label><input type="number" id="exp-factor" value="3" step="0.5" min="1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>소파영역 배수 (×L)</label><input type="number" id="exp-absorber" value="3" step="0.5" min="1"></div>
+            <div class="form-group"><label>파고계 개수</label><input type="number" id="exp-gauges" value="3" min="1" max="10"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>파고계 시작 (×L)</label><input type="number" id="exp-gauge-start" value="1.5" step="0.1"></div>
+          </div>
+          <div id="exp-result" class="info-box" style="font-family:Consolas,D2Coding,monospace;font-size:12px;line-height:1.7;white-space:pre-wrap">Calculate 버튼을 눌러 실험 설계를 계산하세요.</div>
+          <div id="exp-apply-wrap" style="display:none;margin-top:8px">
+            <button class="btn btn-success" onclick="applyExperiment()" style="width:100%;font-size:12px;padding:10px 8px">Apply Grid (격자 + 시간 자동 세팅)</button>
+          </div>
+        </div>
+        <details style="margin-bottom:20px">
+          <summary style="font-size:15px;font-weight:700;color:var(--text3);cursor:pointer;padding:8px 0">▶ Froude Scaling (축척 변환이 필요한 경우)</summary>
+          <div style="padding-top:10px">
+            <div class="form-row">
+              <div class="form-group"><label>Scale Factor (1:N)</label><input type="number" id="fr-scale" value="30" min="1" max="200" step="1" onchange="froudeCalc()"></div>
+            </div>
+            <div class="info-box" style="margin-bottom:10px">Froude 상사법칙: 길이 1/N, 시간 1/√N, 속도 1/√N, 압력 1/N, 중량 1/N³</div>
+            <h3 style="font-size:14px;color:var(--accent2);margin-bottom:8px">Prototype (Real Scale)</h3>
+            <div class="form-row">
+              <div class="form-group"><label>Water Depth h (m)</label><input type="number" id="fr-h-proto" value="19.87" step="0.01" onchange="froudeCalc()"></div>
+              <div class="form-group"><label>Wave Height H (m)</label><input type="number" id="fr-H-proto" value="4.36" step="0.01" onchange="froudeCalc()"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Wave Period T (s)</label><input type="number" id="fr-T-proto" value="16.84" step="0.01" onchange="froudeCalc()"></div>
+              <div class="form-group"><label>Wavelength L (m)</label><input type="number" id="fr-L-proto" value="" step="0.01" onchange="froudeCalc()"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Structure Length (m)</label><input type="number" id="fr-SL-proto" value="" step="0.01" onchange="froudeCalc()"></div>
+              <div class="form-group"><label>Domain Length (m)</label><input type="number" id="fr-DL-proto" value="" step="0.1" onchange="froudeCalc()"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Wave Pressure (kPa)</label><input type="number" id="fr-P-proto" value="" step="0.1" onchange="froudeCalc()"></div>
+              <div class="form-group"><label>Overtopping Q (m³/s/m)</label><input type="number" id="fr-Q-proto" value="" step="0.001" onchange="froudeCalc()"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Armor Weight (ton)</label><input type="number" id="fr-W-proto" value="" step="0.01" onchange="froudeCalc()"></div>
+              <div class="form-group"><label>Weight/m (ton/m)</label><input type="number" id="fr-w-proto" value="" step="0.01" onchange="froudeCalc()"></div>
+            </div>
+            <h3 style="font-size:14px;color:var(--accent2);margin:12px 0 8px">Model Scale (1:<span id="fr-scale-label">30</span>)</h3>
+            <div id="froude-result" style="font-family:Consolas,D2Coding,monospace; font-size:14px; line-height:2; background:var(--card); padding:12px; border-radius:6px;"></div>
+            <div style="margin-top:10px">
+              <button class="btn btn-accent" onclick="froudeApply()">Apply to Wave/Grid Settings</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="panel" id="panel-settings">
+        <div class="section">
+          <h3>Time Control <span class="help-btn">?<span class="tip"><b>dt Auto:</b> 자동 시간 간격 (CFL 기반)<br><b>dt Limit:</b> 허용 범위<br><b>TIME END:</b> 총 시뮬레이션 시간<br>Experiment Design의 권장시간 참고.</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>Auto dt min</label><input type="text" id="time-auto-min" value="1.0D-5"></div>
+            <div class="form-group"><label>Auto dt max</label><input type="text" id="time-auto-max" value="1.0D-1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Limit min</label><input type="text" id="time-lim-min" value="1.0D-5"></div>
+            <div class="form-group"><label>Limit max</label><input type="text" id="time-lim-max" value="1.0D0"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Max Steps</label><input type="number" id="time-steps" value="999999"></div>
+            <div class="form-group"><label>End Time (s)</label><input type="number" id="time-end" value="15" step="1"></div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Material</h3>
+          <div class="form-row">
+            <div class="form-group"><label>Density (kg/m3)</label><input type="number" id="mate-density" value="1000.0"></div>
+            <div class="form-group"><label>Kinematic Viscosity</label><input type="text" id="mate-kvisc" value="1.0D-6"></div>
+          </div>
+          <div class="form-group"><label>Gravity (m/s2)</label><input type="number" id="mate-gravity" value="9.8" step="0.01"></div>
+        </div>
+        <div class="section">
+          <h3>Solver <span class="help-btn">?<span class="tip"><b>M-ILUBCGSTAB:</b> 기본 압력 솔버<br><b>Relaxation:</b> 수렴 가속 (0.9~0.95)<br><b>Max Iteration:</b> 반복 한계 (500 기본)<br><b>Error:</b> 수렴 판정 (1e-10~1e-12)</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>Omega</label><input type="number" id="solv-omega" value="0.95" step="0.01"></div>
+            <div class="form-group"><label>Max Iterations</label><input type="number" id="solv-maxitr" value="500"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Abs Error</label><input type="text" id="solv-aerr" value="1.0D-12"></div>
+            <div class="form-group"><label>Rel Error</label><input type="text" id="solv-rerr" value="1.0D-10"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>VP-Donor</label><input type="number" id="solv-donor" value="1.0" step="0.1" min="0" max="1"></div>
+            <div class="form-group"><label>FF-Slope</label>
+              <select id="solv-slope"><option value="1">ON</option><option value="0">OFF</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Output <span class="help-btn">?<span class="tip"><b>GRP:</b> 공간 스냅샷 (ParaView용). dt=2s 권장.<br><b>TRN:</b> 시계열 (게이지). dt=0.2s 권장.<br>파일 크기: GRP가 매우 큼 (수백MB~수GB).</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>GRP Start (s)</label><input type="number" id="out-grp-s" value="0" step="0.1"></div>
+            <div class="form-group"><label>GRP End (s)</label><input type="number" id="out-grp-e" value="15" step="0.1"></div>
+            <div class="form-group"><label>GRP dt (s)</label><input type="number" id="out-grp-dt" value="0.1" step="0.01"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>TRN Start (s)</label><input type="number" id="out-trn-s" value="0" step="0.1"></div>
+            <div class="form-group"><label>TRN End (s)</label><input type="number" id="out-trn-e" value="15" step="0.1"></div>
+            <div class="form-group"><label>TRN dt (s)</label><input type="number" id="out-trn-dt" value="0.1" step="0.01"></div>
+          </div>
+          <div class="info-box">GRP: 공간 전체 가시화 파일 / TRN: 측정점 시계열 파일</div>
+        </div>
+        <div class="section">
+          <h3>Boundary & Options <span class="help-btn">?<span class="tip"><b>SLIP:</b> 벽면 마찰 없음 (기본)<br><b>NO-SLIP:</b> 벽면 점착 조건<br><b>VOF FREE:</b> 자유표면 자유 이동<br><b>VOF ZERO:</b> 자유표면 고정</span></span></h3>
+          <div class="form-row">
+            <div class="form-group"><label>Velocity B.C.</label>
+              <select id="bc-vp"><option value="SLIP">SLIP</option><option value="NOSLIP">NO-SLIP</option></select>
+            </div>
+            <div class="form-group"><label>VOF B.C.</label>
+              <select id="bc-f"><option value="FREE">FREE</option><option value="ZERO">ZERO</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>MPI Parallel <span class="help-btn">?<span class="tip">X 방향 도메인 분할.<br>프로세스 수 = CPU 코어 수 이하.<br>셀 수가 균등 분배되어야 효율적.</span></span></h3>
+          <div class="form-group"><label>Number of Processes</label><input type="number" id="mpi-np" value="4" min="1" max="64" onchange="updateParallel()"></div>
+          <div class="info-box" id="parallelInfo">-</div>
+        </div>
+      </div>
+
+      <!-- EXPORT -->
+      <div class="panel" id="panel-export">
+        <div class="section">
+          <h3>File Preview</h3>
+          <div class="form-group" style="margin-bottom:10px">
+            <select id="preview-file" onchange="updatePreview()">
+              <option value="datain">data.in</option>
+              <option value="dataenv">data.env</option>
+              <option value="datamtb">data.mtb</option>
+              <option value="runbat">run.bat</option>
+            </select>
+          </div>
+          <div class="file-preview" id="filePreview">Select a file to preview</div>
+        </div>
+        <div class="section">
+          <h3>Download Files</h3>
+          <div class="export-btns">
+            <button class="btn btn-accent" onclick="downloadFile('datain')">data.in</button>
+            <button class="btn btn-accent" onclick="downloadFile('dataenv')">data.env</button>
+            <button class="btn btn-warn" onclick="downloadFile('datamtb')" id="btn-mtb">data.mtb</button>
+            <button class="btn btn-ghost" onclick="downloadFile('runbat')">run.bat</button>
+            <button class="btn btn-success" onclick="downloadAll()">Download All</button>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Diagrams</h3>
+          <div class="export-btns">
+            <button class="btn btn-accent" onclick="exportCanvasPNG()">Domain (PNG)</button>
+            <button class="btn btn-ghost" onclick="exportGridDiagram()">Grid Quality (PNG)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewport">
+      <canvas id="canvas"></canvas>
+      <div id="statusbar">
+        <span id="st-pos">X: - Z: -</span>
+        <span id="st-cell">Cell: -</span>
+        <span id="st-zoom">Zoom: -</span>
+        <span id="st-tool">Tool: OBST</span>
+        <span style="margin-left:auto;display:flex;gap:12px;align-items:center;font-size:11px">
+          <span><span style="display:inline-block;width:10px;height:10px;background:rgba(37,99,235,0.3);border:1px solid #2563eb;vertical-align:middle"></span> Water</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:rgba(71,85,105,0.65);border:1px solid #475569;vertical-align:middle"></span> OBST</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:rgba(217,119,6,0.5);border:1px solid #d97706;vertical-align:middle"></span> POROUS</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:#dc2626;border:1px solid #dc2626;vertical-align:middle;border-radius:50%"></span> Gauge</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:rgba(239,68,68,0.15);border:1px solid #dc2626;vertical-align:middle"></span> Damp</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// === TUTORIAL PRESET DATA ===
+const T_O=[[228,1,1,260,5,5],[147,1,1,227,5,2],[212,1,3,227,5,5],[244,1,6,260,5,7],[122,1,1,146,5,1],[163,1,3,211,5,3],[204,1,4,211,5,5],[228,1,6,243,5,6],[252,1,8,260,5,30],[143,1,2,146,5,2],[183,1,4,203,5,4],[224,1,6,227,5,6],[141,1,2,142,5,2],[161,1,3,162,5,3],[181,1,4,182,5,4],[202,1,5,203,5,5],[222,1,6,223,5,6],[242,1,7,243,5,7],[121,1,1,121,5,1],[201,1,5,201,5,5],[221,1,6,221,5,6],[241,1,7,241,5,7],[251,1,8,251,5,30]];
+const T_P=[[101,1,1,101,4,1,0.4750],[102,1,1,102,2,1,0.9250],[103,1,1,103,5,1,0.8750],[104,1,1,104,5,1,0.8250],[105,1,1,105,5,1,0.7750],[106,1,1,106,2,1,0.7250],[107,1,1,107,5,1,0.6750],[108,1,1,108,5,1,0.6250],[109,1,1,109,3,1,0.5750],[110,1,1,110,5,1,0.5250],[111,1,1,111,5,1,0.4750],[112,1,1,112,5,1,0.4250],[113,1,1,113,5,1,0.3750],[114,1,1,114,5,1,0.3250],[115,1,1,115,2,1,0.2750],[116,1,1,116,2,1,0.2250],[117,1,1,117,2,1,0.1750],[118,1,1,118,2,1,0.1250],[119,1,1,119,2,1,0.0750],[120,1,1,120,2,1,0.0250],[102,3,1,102,5,1,0.9250],[106,3,1,106,3,1,0.7250],[115,3,1,115,3,1,0.2750],[116,3,1,116,3,1,0.2250],[117,3,1,117,3,1,0.1750],[118,3,1,118,3,1,0.1250],[119,3,1,119,3,1,0.0750],[120,3,1,120,3,1,0.0250],[106,4,1,106,5,1,0.7250],[109,4,1,109,5,1,0.5750],[115,4,1,115,5,1,0.2750],[116,4,1,116,5,1,0.2250],[117,4,1,117,5,1,0.1750],[118,4,1,118,5,1,0.1250],[119,4,1,119,5,1,0.0750],[120,4,1,120,5,1,0.0250],[101,5,1,101,5,1,0.8083],[121,1,2,121,5,2,0.9750],[122,1,2,122,5,2,0.9250],[123,1,2,123,5,2,0.8750],[124,1,2,124,5,2,0.8250],[125,1,2,125,2,2,0.7750],[126,1,2,126,5,2,0.7250],[127,1,2,127,5,2,0.6750],[128,1,2,128,2,2,0.6250],[131,1,2,131,5,2,0.4750],[132,1,2,132,5,2,0.4250],[133,1,2,133,5,2,0.3750],[134,1,2,134,2,2,0.3250],[135,1,2,135,3,2,0.2750],[136,1,2,136,2,2,0.2250],[137,1,2,137,2,2,0.1750],[138,1,2,138,2,2,0.1250],[139,1,2,139,2,2,0.0750],[140,1,2,140,2,2,0.0250],[125,3,2,125,3,2,0.7750],[128,3,2,128,3,2,0.6250],[134,3,2,134,3,2,0.3250],[136,3,2,136,3,2,0.2250],[137,3,2,137,3,2,0.1750],[138,3,2,138,3,2,0.1250],[139,3,2,139,3,2,0.0750],[140,3,2,140,3,2,0.0250],[125,4,2,125,5,2,0.7750],[128,4,2,128,5,2,0.6250],[134,4,2,134,5,2,0.3250],[135,4,2,135,5,2,0.2750],[136,4,2,136,5,2,0.2250],[137,4,2,137,5,2,0.1750],[138,4,2,138,5,2,0.1250],[139,4,2,139,5,2,0.0750],[140,4,2,140,5,2,0.0250],[141,1,3,141,5,3,0.9750],[142,1,3,142,3,3,0.9250],[143,1,3,143,2,3,0.8750],[144,1,3,144,5,3,0.8250],[145,1,3,145,5,3,0.7750],[146,1,3,146,5,3,0.7250],[147,1,3,147,5,3,0.6750],[148,1,3,148,5,3,0.6250],[149,1,3,149,2,3,0.5750],[150,1,3,150,2,3,0.5250],[151,1,3,151,2,3,0.4750],[152,1,3,152,2,3,0.4250],[153,1,3,153,5,3,0.3750],[154,1,3,154,5,3,0.3250],[155,1,3,155,5,3,0.2750],[156,1,3,156,2,3,0.2250],[157,1,3,157,2,3,0.1750],[158,1,3,158,2,3,0.1250],[159,1,3,159,2,3,0.0750],[160,1,3,160,2,3,0.0250],[143,3,3,143,3,3,0.8750],[149,3,3,149,3,3,0.5750],[150,3,3,150,3,3,0.5250],[151,3,3,151,3,3,0.4750],[152,3,3,152,3,3,0.4250],[156,3,3,156,5,3,0.2250],[157,3,3,157,3,3,0.1750],[158,3,3,158,3,3,0.1250],[159,3,3,159,3,3,0.0750],[160,3,3,160,3,3,0.0250],[142,4,3,142,5,3,0.9250],[143,4,3,143,5,3,0.8750],[149,4,3,149,5,3,0.5750],[150,4,3,150,5,3,0.5250],[151,4,3,151,5,3,0.4750],[152,4,3,152,5,3,0.4250],[157,4,3,157,5,3,0.1750],[158,4,3,158,5,3,0.1250],[159,4,3,159,5,3,0.0750],[160,4,3,160,5,3,0.0250],[161,1,4,161,5,4,0.9750],[162,1,4,162,5,4,0.9250],[163,1,4,163,5,4,0.8750],[164,1,4,164,5,4,0.8250],[165,1,4,165,5,4,0.7750],[166,1,4,166,2,4,0.7250],[167,1,4,167,5,4,0.6750],[168,1,4,168,5,4,0.6250],[169,1,4,169,2,4,0.5750],[170,1,4,170,3,4,0.5250],[171,1,4,171,5,4,0.4750],[172,1,4,172,5,4,0.4250],[173,1,4,173,5,4,0.3750],[174,1,4,174,5,4,0.3250],[175,1,4,175,2,4,0.2750],[176,1,4,176,2,4,0.2250],[177,1,4,177,2,4,0.1750],[178,1,4,178,2,4,0.1250],[179,1,4,179,2,4,0.0750],[180,1,4,180,2,4,0.0250],[166,3,4,166,3,4,0.7250],[169,3,4,169,5,4,0.5750],[175,3,4,175,3,4,0.2750],[176,3,4,176,3,4,0.2250],[177,3,4,177,3,4,0.1750],[178,3,4,178,3,4,0.1250],[179,3,4,179,3,4,0.0750],[180,3,4,180,3,4,0.0250],[166,4,4,166,5,4,0.7250],[170,4,4,170,5,4,0.5250],[175,4,4,175,5,4,0.2750],[176,4,4,176,5,4,0.2250],[177,4,4,177,5,4,0.1750],[178,4,4,178,5,4,0.1250],[179,4,4,179,5,4,0.0750],[180,4,4,180,5,4,0.0250],[181,1,5,181,5,5,0.9750],[182,1,5,182,5,5,0.9250],[183,1,5,183,5,5,0.8750],[184,1,5,184,5,5,0.8250],[185,1,5,185,5,5,0.7750],[186,1,5,186,3,5,0.7250],[187,1,5,187,5,5,0.6750],[188,1,5,188,5,5,0.6250],[189,1,5,189,2,5,0.5750],[190,1,5,190,2,5,0.5250],[191,1,5,191,5,5,0.4750],[192,1,5,192,5,5,0.4250],[193,1,5,193,5,5,0.3750],[196,1,5,196,2,5,0.2250],[197,1,5,197,2,5,0.1750],[198,1,5,198,2,5,0.1250],[199,1,5,199,2,5,0.0750],[200,1,5,200,2,5,0.0250],[189,3,5,189,3,5,0.5750],[190,3,5,190,3,5,0.5250],[196,3,5,196,3,5,0.2250],[197,3,5,197,3,5,0.1750],[198,3,5,198,3,5,0.1250],[199,3,5,199,3,5,0.0750],[200,3,5,200,3,5,0.0250],[186,4,5,186,5,5,0.7250],[189,4,5,189,5,5,0.5750],[190,4,5,190,5,5,0.5250],[196,4,5,196,5,5,0.2250],[197,4,5,197,5,5,0.1750],[198,4,5,198,5,5,0.1250],[199,4,5,199,5,5,0.0750],[200,4,5,200,5,5,0.0250],[201,1,6,201,5,6,0.9750],[202,1,6,202,5,6,0.9250],[203,1,6,203,5,6,0.8750],[204,1,6,204,5,6,0.8250],[205,1,6,205,5,6,0.7750],[206,1,6,206,5,6,0.7250],[207,1,6,207,5,6,0.6750],[208,1,6,208,5,6,0.6250],[209,1,6,209,2,6,0.5750],[210,1,6,210,3,6,0.5250],[211,1,6,211,5,6,0.4750],[212,1,6,212,5,6,0.4250],[213,1,6,213,5,6,0.3750],[214,1,6,214,5,6,0.3250],[215,1,6,215,2,6,0.2750],[216,1,6,216,2,6,0.2250],[217,1,6,217,2,6,0.1750],[218,1,6,218,2,6,0.1250],[219,1,6,219,2,6,0.0750],[220,1,6,220,3,6,0.0250],[209,3,6,209,5,6,0.5750],[215,3,6,215,3,6,0.2750],[216,3,6,216,3,6,0.2250],[217,3,6,217,3,6,0.1750],[218,3,6,218,3,6,0.1250],[219,3,6,219,3,6,0.0750],[210,4,6,210,5,6,0.5250],[215,4,6,215,5,6,0.2750],[216,4,6,216,5,6,0.2250],[217,4,6,217,5,6,0.1750],[218,4,6,218,5,6,0.1250],[219,4,6,219,5,6,0.0750],[220,4,6,220,5,6,0.0250],[221,1,7,221,3,7,0.9750],[222,1,7,222,2,7,0.9250],[223,1,7,223,5,7,0.8750],[224,1,7,224,5,7,0.8250],[225,1,7,225,2,7,0.7750],[226,1,7,226,3,7,0.7250],[227,1,7,227,5,7,0.6750],[228,1,7,228,5,7,0.6250],[229,1,7,229,2,7,0.5750],[230,1,7,230,2,7,0.5250],[231,1,7,231,5,7,0.4750],[232,1,7,232,5,7,0.4250],[233,1,7,233,5,7,0.3750],[234,1,7,234,2,7,0.3250],[235,1,7,235,2,7,0.2750],[236,1,7,236,2,7,0.2250],[237,1,7,237,2,7,0.1750],[238,1,7,238,2,7,0.1250],[239,1,7,239,2,7,0.0750],[240,1,7,240,2,7,0.0250],[222,3,7,222,3,7,0.9250],[225,3,7,225,3,7,0.7750],[229,3,7,229,3,7,0.5750],[230,3,7,230,5,7,0.5250],[234,3,7,234,3,7,0.3250],[235,3,7,235,3,7,0.2750],[236,3,7,236,3,7,0.2250],[237,3,7,237,3,7,0.1750],[238,3,7,238,3,7,0.1250],[239,3,7,239,3,7,0.0750],[240,3,7,240,3,7,0.0250],[221,4,7,221,5,7,0.9750],[222,4,7,222,5,7,0.9250],[225,4,7,225,5,7,0.7750],[226,4,7,226,5,7,0.7250],[229,4,7,229,5,7,0.5750],[234,4,7,234,5,7,0.3250],[235,4,7,235,5,7,0.2750],[236,4,7,236,5,7,0.2250],[237,4,7,237,5,7,0.1750],[238,4,7,238,5,7,0.1250],[239,4,7,239,5,7,0.0750],[240,4,7,240,5,7,0.0250],[241,1,8,241,5,8,0.9750],[242,1,8,242,5,8,0.9250],[243,1,8,243,5,8,0.8750],[244,1,8,244,5,8,0.8250],[245,1,8,245,5,8,0.7750],[246,1,8,246,5,8,0.7250],[247,1,8,247,5,8,0.6750],[248,1,8,248,5,8,0.6250],[249,1,8,249,2,8,0.5750],[250,1,8,250,3,8,0.4417],[249,3,8,249,5,8,0.5750],[250,4,8,250,5,8,0.4417],[129,1,2,129,2,2,0.5750],[130,1,2,130,5,2,0.5250],[129,3,2,129,3,2,0.5750],[129,4,2,129,5,2,0.5750],[194,1,5,194,5,5,0.3250],[195,1,5,195,2,5,0.2750],[195,3,5,195,3,5,0.2750],[195,4,5,195,5,5,0.2750]];
+
+// === STATE ===
+const S = {
+  zones: { x: [], y: [], z: [] },
+  coords: { x: [], y: [], z: [] },
+  structures: [],
+  gauges: [],  // {name, i, j, k1, k2, variable}
+  tool: 'obst',
+  multiSel: new Set(),  // multi-select indices
+  view: { cx: 13, cz: 2, zoom: 40 },
+  drag: null, hover: null, rectPreview: null,
+  selectedStruct: null,
+};
+
+// === GRID ===
+function generateCoords(zones) {
+  if (!zones.length) return [];
+  const coords = [];
+  for (const z of zones) {
+    const n = Math.max(1, Math.round((z.end - z.start) / z.dx));
+    const dx = (z.end - z.start) / n;
+    for (let i = 0; i <= n; i++) {
+      const v = z.start + i * dx;
+      if (!coords.length || v - coords[coords.length - 1] > 1e-10) coords.push(parseFloat(v.toFixed(10)));
+    }
+  }
+  return coords;
+}
+
+function rebuildGrid() {
+  S.coords.x = generateCoords(S.zones.x);
+  S.coords.y = generateCoords(S.zones.y);
+  S.coords.z = generateCoords(S.zones.z);
+  const nx = Math.max(0, S.coords.x.length - 1), ny = Math.max(0, S.coords.y.length - 1), nz = Math.max(0, S.coords.z.length - 1);
+  document.getElementById('gridSummary').innerHTML =
+    `Cells: <code>${nx} x ${ny} x ${nz} = ${(nx*ny*nz).toLocaleString()}</code><br>` +
+    `X: [${S.coords.x[0]||0} ~ ${S.coords.x.at(-1)||0}] Y: [${S.coords.y[0]||0} ~ ${S.coords.y.at(-1)||0}] Z: [${S.coords.z[0]||0} ~ ${S.coords.z.at(-1)||0}]`;
+  document.getElementById('cellInfo').textContent = `${nx} x ${ny} x ${nz} = ${(nx*ny*nz).toLocaleString()} cells`;
+  updateParallel();
+  render();
+}
+
+function addZone(dir) {
+  const s = +document.getElementById(`z${dir}-start`).value;
+  const e = +document.getElementById(`z${dir}-end`).value;
+  const d = +document.getElementById(`z${dir}-dx`).value;
+  if (isNaN(s)||isNaN(e)||isNaN(d)||e<=s||d<=0) return;
+  S.zones[dir].push({start:s,end:e,dx:d});
+  S.zones[dir].sort((a,b)=>a.start-b.start);
+  renderZoneList(dir); rebuildGrid(); fitView();
+}
+function removeZone(dir,i) { S.zones[dir].splice(i,1); renderZoneList(dir); rebuildGrid(); }
+function renderZoneList(dir) {
+  document.getElementById(`zones-${dir}`).innerHTML = S.zones[dir].map((z,i)=>{
+    const n=Math.max(1,Math.round((z.end-z.start)/z.dx));
+    return `<div class="zone-item"><span class="vals">${z.start} ~ ${z.end}, d${dir}=${z.dx} (${n} cells)</span><span class="remove" onclick="removeZone('${dir}',${i})">x</span></div>`;
+  }).join('');
+}
+
+// === CANVAS ===
+const canvas = document.getElementById('canvas');
+let ctx = canvas.getContext('2d');
+let W, H;
+function resizeCanvas() { const vp=document.getElementById('viewport'); W=canvas.width=vp.clientWidth; H=canvas.height=vp.clientHeight-30; render(); }
+function m2s(x,z) { return [W/2+(x-S.view.cx)*S.view.zoom, H/2-(z-S.view.cz)*S.view.zoom]; }
+function s2m(px,py) { return [S.view.cx+(px-W/2)/S.view.zoom, S.view.cz-(py-H/2)/S.view.zoom]; }
+
+function findCell(mx,mz) {
+  const cx=S.coords.x, cz=S.coords.z;
+  if(cx.length<2||cz.length<2) return null;
+  if(mx<cx[0]||mx>cx.at(-1)||mz<cz[0]||mz>cz.at(-1)) return null;
+  let i=0,k=0;
+  for(let ii=0;ii<cx.length-1;ii++){if(mx>=cx[ii]&&mx<cx[ii+1]){i=ii;break;}if(ii===cx.length-2)i=ii;}
+  for(let kk=0;kk<cz.length-1;kk++){if(mz>=cz[kk]&&mz<cz[kk+1]){k=kk;break;}if(kk===cz.length-2)k=kk;}
+  return {i:i+1,k:k+1};
+}
+
+function render() {
+  if(!W) return;
+  ctx.fillStyle='#f0f2f5'; ctx.fillRect(0,0,W,H);
+  const cx=S.coords.x, cz=S.coords.z;
+  if(cx.length<2||cz.length<2){ ctx.fillStyle='#94a3b8'; ctx.font='16px sans-serif'; ctx.textAlign='center'; ctx.fillText('Grid tab에서 격자 zone을 추가하세요',W/2,H/2); return; }
+
+  // Water — 모델과 동일: 전체 도메인에 W-LEVEL까지 물 채움
+  const wl=+(document.getElementById('wave-wl').value)||0;
+  if(wl>cz[0]){
+    const wlClamped=Math.min(wl,cz.at(-1));
+    const[lx,ly]=m2s(cx[0],wlClamped); const[rx,ry]=m2s(cx.at(-1),cz[0]);
+    ctx.fillStyle='rgba(37,99,235,0.12)'; ctx.fillRect(lx,ly,rx-lx,ry-ly);
+    // 구조물 최고 높이 배열 (수위선 끊김용)
+    const structTopZ=new Array(cx.length).fill(-Infinity);
+    for(const s of S.structures){
+      const ztop=cz[Math.min(s.k2,cz.length-1)]||0;
+      for(let ii=s.i1;ii<=Math.min(s.i2,cx.length-1);ii++) structTopZ[ii]=Math.max(structTopZ[ii],ztop);
+    }
+  }
+
+  // Grid lines
+  ctx.strokeStyle='#d0d5dd'; ctx.lineWidth=0.4;
+  if(cx.length<=500){ for(const x of cx){ const[px]=m2s(x,0); if(px<-1||px>W+1)continue; ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke(); } }
+  if(cz.length<=500){ for(const z of cz){ const[,py]=m2s(0,z); if(py<-1||py>H+1)continue; ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(W,py);ctx.stroke(); } }
+
+  // Structures
+  for(let si=0;si<S.structures.length;si++){
+    const s=S.structures[si];
+    const x1=cx[s.i1-1]||0, x2=cx[s.i2]||cx.at(-1);
+    const z1=cz[s.k1-1]||0, z2=cz[s.k2]||cz.at(-1);
+    const[px1,py1]=m2s(x1,z2); const[px2,py2]=m2s(x2,z1);
+    ctx.fillStyle = s.type==='obst' ? 'rgba(71,85,105,0.65)' : `rgba(217,119,6,${0.2+0.6*(1-s.porosity)})`;
+    ctx.fillRect(px1,py1,px2-px1,py2-py1);
+    ctx.strokeStyle = s.type==='obst' ? '#475569' : '#d97706'; ctx.lineWidth=0.8;
+    ctx.strokeRect(px1,py1,px2-px1,py2-py1);
+    // Selected highlight + move preview
+    if(si===S.selectedIdx||S.multiSel.has(si)){
+      let dpx1=px1,dpy1=py1,dpx2=px2,dpy2=py2,dx1=x1,dx2=x2,dz1=z1,dz2=z2;
+      // 드래그 이동 중이면 오프셋 적용한 프리뷰 표시
+      if(S.drag?.type==='move'&&S.drag.currentI!==undefined){
+        const di=S.drag.currentI-S.drag.startI, dk=S.drag.currentK-S.drag.startK;
+        const ni1=s.i1+di, ni2=s.i2+di, nk1=s.k1+dk, nk2=s.k2+dk;
+        dx1=cx[ni1-1]||0; dx2=cx[ni2]||cx.at(-1);
+        dz1=cz[nk1-1]||0; dz2=cz[nk2]||cz.at(-1);
+        const[mp1,mp2]=m2s(dx1,dz2); const[mp3,mp4]=m2s(dx2,dz1);
+        dpx1=mp1;dpy1=mp2;dpx2=mp3;dpy2=mp4;
+        // 이동 프리뷰 (반투명)
+        ctx.fillStyle=s.type==='obst'?'rgba(37,99,235,0.25)':'rgba(37,99,235,0.2)';
+        ctx.fillRect(dpx1,dpy1,dpx2-dpx1,dpy2-dpy1);
+        // 원래 위치 (흐리게)
+        ctx.strokeStyle='rgba(0,0,0,0.2)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+        ctx.strokeRect(px1,py1,px2-px1,py2-py1); ctx.setLineDash([]);
+      }
+      ctx.strokeStyle='#2563eb'; ctx.lineWidth=2.5; ctx.setLineDash([5,3]);
+      ctx.strokeRect(dpx1-2,dpy1-2,dpx2-dpx1+4,dpy2-dpy1+4); ctx.setLineDash([]);
+      // Dimension labels
+      const w=dx2-dx1, h=dz2-dz1;
+      ctx.fillStyle='#2563eb'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(`${w.toFixed(1)}m x ${h.toFixed(1)}m`,(dpx1+dpx2)/2,dpy2+14);
+      ctx.font='10px Consolas,monospace'; ctx.fillStyle='rgba(37,99,235,0.8)';
+      ctx.textAlign='left'; ctx.fillText(`(${dx1.toFixed(1)}, ${dz1.toFixed(1)})`,dpx1,dpy2+24);
+    }
+  }
+
+  // Water level line — 구조물에서 끊김
+  if(wl>=cz[0]&&wl<=cz.at(-1)){
+    const[,wly]=m2s(0,wl);
+    // 구조물 높이 배열
+    const stZ=new Array(cx.length).fill(-Infinity);
+    for(const s of S.structures){
+      const ztop=cz[Math.min(s.k2,cz.length-1)]||0;
+      for(let ii=s.i1;ii<=Math.min(s.i2,cx.length-1);ii++) stZ[ii]=Math.max(stZ[ii],ztop);
+    }
+    ctx.strokeStyle='#2563eb'; ctx.lineWidth=2.5; ctx.setLineDash([10,5]);
+    let drawing=false;
+    ctx.beginPath();
+    for(let ii=0;ii<cx.length;ii++){
+      const blocked=stZ[ii]>=wl;
+      const[px]=m2s(cx[ii],0);
+      if(!blocked){
+        if(!drawing){ctx.moveTo(px,wly);drawing=true;}
+        else ctx.lineTo(px,wly);
+      } else { if(drawing){ctx.stroke();ctx.beginPath();drawing=false;} }
+    }
+    if(drawing) ctx.stroke();
+    ctx.setLineDash([]);
+    // Label
+    const[rx]=m2s(cx.at(-1),wl);
+    ctx.fillStyle='#2563eb'; ctx.font='bold 13px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(`WL = ${wl} m`,rx+6,wly+4);
+  }
+
+  // Rect preview
+  if(S.rectPreview){ const r=S.rectPreview; const x1=cx[r.i1-1]||0,x2=cx[r.i2]||cx.at(-1),z1=cz[r.k1-1]||0,z2=cz[r.k2]||cz.at(-1); const[px1,py1]=m2s(x1,z2);const[px2,py2]=m2s(x2,z1); ctx.strokeStyle=S.tool==='erase'?'#dc2626':'#2563eb'; ctx.lineWidth=2.5; ctx.setLineDash([5,5]); ctx.strokeRect(px1,py1,px2-px1,py2-py1); ctx.setLineDash([]); ctx.fillStyle=S.tool==='erase'?'rgba(220,38,38,0.12)':'rgba(37,99,235,0.08)'; ctx.fillRect(px1,py1,px2-px1,py2-py1); }
+
+  // Hover
+  if(S.hover&&!S.drag){ const h=S.hover; if(h.i>=1&&h.k>=1&&h.i<=cx.length-1&&h.k<=cz.length-1){ const x1=cx[h.i-1],x2=cx[h.i],z1=cz[h.k-1],z2=cz[h.k]; const[px1,py1]=m2s(x1,z2);const[px2,py2]=m2s(x2,z1); ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=1.5;ctx.strokeRect(px1,py1,px2-px1,py2-py1); } }
+
+  // Axis labels
+  ctx.fillStyle='#64748b'; ctx.font='12px Consolas,D2Coding,monospace'; ctx.textAlign='center';
+  const step=Math.max(1,Math.ceil(2.5/S.view.zoom*10)/10);
+  for(let x=Math.ceil(cx[0]/step)*step;x<=cx.at(-1);x+=step){ const[px,py]=m2s(x,cz[0]); if(px>30&&px<W-10) ctx.fillText(x.toFixed(1),px,Math.min(py+16,H-2)); }
+  ctx.textAlign='right';
+  for(let z=Math.ceil(cz[0]/step)*step;z<=cz.at(-1);z+=step){ const[px,py]=m2s(cx[0],z); if(py>10&&py<H-10) ctx.fillText(z.toFixed(1),Math.max(m2s(cx[0],0)[0]-4,34),py+4); }
+
+  // === WAVE GENERATOR (X- boundary) ===
+  const[wsx,wsy1]=m2s(cx[0],cz.at(-1)); const[,wsy2]=m2s(cx[0],cz[0]);
+  const wgx=Math.max(wsx-22,2); // don't overlap Z-axis labels
+  ctx.fillStyle='rgba(16,185,129,0.15)'; ctx.fillRect(wgx,wsy1,wsx-wgx+3,wsy2-wsy1);
+  ctx.strokeStyle='#059669'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(wsx,wsy1); ctx.lineTo(wsx,wsy2); ctx.stroke();
+  // Label
+  ctx.fillStyle='#059669'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+  ctx.save(); ctx.translate(wgx+8,(wsy1+wsy2)/2); ctx.rotate(-Math.PI/2); ctx.fillText('WAVE GENERATOR',0,0); ctx.restore();
+  // Arrow
+  const arrY=wsy1+(wsy2-wsy1)*0.3;
+  ctx.strokeStyle='#059669'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(wsx+6,arrY); ctx.lineTo(wsx+32,arrY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(wsx+32,arrY); ctx.lineTo(wsx+24,arrY-5); ctx.lineTo(wsx+24,arrY+5); ctx.closePath(); ctx.fillStyle='#059669'; ctx.fill();
+  // Sine wave icon
+  ctx.strokeStyle='#059669'; ctx.lineWidth=1.5; ctx.beginPath();
+  for(let yy=0;yy<36;yy++){const t=yy/36*Math.PI*3; ctx.lineTo(wgx+4+Math.sin(t)*3,wsy1+20+yy);} ctx.stroke();
+
+  // === INTERNAL SOURCE ===
+  if(document.getElementById('wave-method').value==='src'){
+    const srcI=+document.getElementById('wave-src-cell').value||1;
+    if(srcI>=1 && srcI<=cx.length-1){
+      // 셀 중심 좌표
+      const srcX=cx.length>srcI ? (cx[srcI-1]+cx[srcI])/2 : cx[srcI-1]||0;
+      const[spx,spy1]=m2s(srcX,cz.at(-1)); const[,spy2]=m2s(srcX,cz[0]);
+      ctx.strokeStyle='#d97706'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(spx,spy1); ctx.lineTo(spx,spy2); ctx.stroke();
+      // Label with X coordinate
+      ctx.fillStyle='#d97706'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(`SOURCE i=${srcI} (X=${srcX.toFixed(1)}m)`,spx,spy1-8);
+      // Bidirectional arrows
+      const arrY2=spy1+(spy2-spy1)*0.35;
+      ctx.strokeStyle='#d97706'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(spx+6,arrY2); ctx.lineTo(spx+30,arrY2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(spx+30,arrY2); ctx.lineTo(spx+22,arrY2-4); ctx.lineTo(spx+22,arrY2+4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(spx-6,arrY2); ctx.lineTo(spx-30,arrY2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(spx-30,arrY2); ctx.lineTo(spx-22,arrY2-4); ctx.lineTo(spx-22,arrY2+4); ctx.closePath(); ctx.fill();
+      // Sine wave
+      ctx.strokeStyle='#d97706'; ctx.lineWidth=1.5; ctx.beginPath();
+      for(let yy=0;yy<30;yy++){const t=yy/30*Math.PI*3; ctx.lineTo(spx+Math.sin(t)*3,spy1+20+yy);} ctx.stroke();
+    }
+  }
+
+  // === GAUGES ===
+  for(let gi=0;gi<S.gauges.length;gi++){
+    const g=S.gauges[gi];
+    const gx=cx[g.i-1]||(cx[g.i]||0);
+    const gz1=cz[g.k1-1]||cz[0], gz2=cz[Math.min(g.k2,cz.length-1)]||cz.at(-1);
+    const[gpx,gpy1]=m2s(gx,gz2); const[,gpy2]=m2s(gx,gz1);
+    // Vertical line
+    ctx.strokeStyle='#dc2626'; ctx.lineWidth=2.5; ctx.setLineDash([6,3]);
+    ctx.beginPath(); ctx.moveTo(gpx,gpy1); ctx.lineTo(gpx,gpy2); ctx.stroke(); ctx.setLineDash([]);
+    // Dots at k levels
+    for(let k=g.k1;k<=Math.min(g.k2,cz.length-1);k++){
+      const[,dy]=m2s(0,cz[k-1]||0);
+      ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.arc(gpx,dy,2.5,0,Math.PI*2); ctx.fill();
+    }
+    // Label
+    ctx.fillStyle='#fff'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+    const lbY=gpy1-6;
+    ctx.fillStyle='#dc2626';
+    ctx.beginPath(); ctx.roundRect(gpx-14,lbY-12,28,16,3); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(g.name,gpx,lbY);
+  }
+
+  // === DAMPING ZONE (user-configurable) ===
+  const dampOn=document.getElementById('damp-on').checked;
+  if(dampOn){
+    const dampStart=+document.getElementById('damp-start').value;
+    const dampEnd=+document.getElementById('damp-end').value;
+    if(dampStart<dampEnd && dampStart>=cx[0] && dampEnd<=cx.at(-1)){
+      const[dsx]=m2s(dampStart,0); const[dex]=m2s(dampEnd,0);
+      const dampGrad=ctx.createLinearGradient(dsx,0,dex,0);
+      dampGrad.addColorStop(0,'rgba(239,68,68,0)'); dampGrad.addColorStop(1,'rgba(239,68,68,0.18)');
+      ctx.fillStyle=dampGrad; ctx.fillRect(dsx,wsy1,dex-dsx,wsy2-wsy1);
+      ctx.fillStyle='#dc2626'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('DAMPING',(dsx+dex)/2,wsy1+16);
+      ctx.strokeStyle='rgba(220,38,38,0.4)'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(dsx,wsy1); ctx.lineTo(dsx,wsy2); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  // === SEABED ===
+  const[sbx1,sby]=m2s(cx[0],cz[0]); const[sbx2]=m2s(cx.at(-1),cz[0]);
+  ctx.fillStyle='#92764a'; ctx.fillRect(sbx1,sby,sbx2-sbx1,4);
+  // Hatch pattern for seabed
+  ctx.strokeStyle='rgba(120,100,60,0.4)'; ctx.lineWidth=1;
+  for(let hx=sbx1;hx<sbx2;hx+=12){ ctx.beginPath(); ctx.moveTo(hx,sby+4); ctx.lineTo(hx+8,sby+12); ctx.stroke(); }
+
+  // Domain border
+  const[bx1,by1]=m2s(cx[0],cz.at(-1)); const[bx2,by2]=m2s(cx.at(-1),cz[0]);
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2; ctx.strokeRect(bx1,by1,bx2-bx1,by2-by1);
+
+  // Legend → statusbar (캔버스 밖)
+
+  document.getElementById('st-zoom').textContent=`Zoom: ${S.view.zoom.toFixed(0)} px/m`;
+}
+
+function fitView() {
+  const cx=S.coords.x, cz=S.coords.z;
+  if(cx.length<2||cz.length<2) return;
+  const dx=cx.at(-1)-cx[0], dz=cz.at(-1)-cz[0];
+  S.view.cx=(cx[0]+cx.at(-1))/2; S.view.cz=(cz[0]+cz.at(-1))/2;
+  // 가로 우선 fit, 세로 여유 있으면 세로도 맞춤
+  const zoomX=(W-100)/Math.max(dx,0.1);
+  const zoomZ=(H-80)/Math.max(dz,0.1);
+  S.view.zoom=Math.min(zoomX, zoomZ)*0.88;
+  render();
+}
+
+// === MOUSE ===
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  const[mx,mz]=s2m(px,py);
+  if(S.drag?.type==='pan'){ S.view.cx-=(mx-S.drag.mx); S.view.cz-=(mz-S.drag.mz); render(); return; }
+  if(S.drag?.type==='move'&&S.selectedIdx!==null){
+    const c=findCell(mx,mz);
+    if(c){ S.drag.currentI=c.i; S.drag.currentK=c.k; render(); } return;
+  }
+  if(S.drag?.type==='rect'){ const c=findCell(mx,mz); if(c){const si=S.drag.sc; S.rectPreview={i1:Math.min(si.i,c.i),k1:Math.min(si.k,c.k),i2:Math.max(si.i,c.i),k2:Math.max(si.k,c.k)};render();} return; }
+  const c=findCell(mx,mz); S.hover=c?{...c,x:mx,z:mz}:null;
+  document.getElementById('st-pos').textContent=`X: ${mx.toFixed(2)} Z: ${mz.toFixed(2)}`;
+  document.getElementById('st-cell').textContent=c?`Cell: [${c.i}, ${c.k}]`:'Cell: -';
+  // Select 모드: 선택된 구조물 위에서 커서 변경
+  if(S.tool==='select'&&S.selectedIdx!==null&&c){
+    const s=S.structures[S.selectedIdx];
+    canvas.style.cursor=(c.i>=s.i1&&c.i<=s.i2&&c.k>=s.k1&&c.k<=s.k2)?'grab':'crosshair';
+  } else if(!S.drag){ canvas.style.cursor='crosshair'; }
+  render();
+});
+canvas.addEventListener('mousedown',e=>{
+  e.preventDefault(); const r=canvas.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top; const[mx,mz]=s2m(px,py);
+  if(e.button===2||e.button===1){ S.drag={type:'pan',mx,mz}; canvas.style.cursor='grabbing'; return; }
+  if(e.button===0){
+    const c=findCell(mx,mz);
+    if(c){
+      if(S.tool==='select'){
+        // 이미 선택된 구조물 위 클릭 → 드래그 이동 시작
+        if(S.selectedIdx!==null){
+          const s=S.structures[S.selectedIdx];
+          if(c.i>=s.i1&&c.i<=s.i2&&c.k>=s.k1&&c.k<=s.k2){
+            S.drag={type:'move',startI:c.i,startK:c.k}; canvas.style.cursor='grabbing'; return;
+          }
+        }
+        // 다른 곳 클릭 → 새 선택
+        selectStructAt(c.i,c.k); return;
+      }
+      S.drag={type:'rect',sc:c}; S.rectPreview={i1:c.i,k1:c.k,i2:c.i,k2:c.k}; render();
+    }
+  }
+});
+canvas.addEventListener('mouseup',e=>{
+  // 드래그 이동 완료
+  if(S.drag?.type==='move'&&S.selectedIdx!==null&&S.drag.currentI!==undefined){
+    const di=S.drag.currentI-S.drag.startI, dk=S.drag.currentK-S.drag.startK;
+    if(di!==0||dk!==0){
+      pushHistory();
+      const indices=S.multiSel.size>0?[...S.multiSel]:[S.selectedIdx];
+      for(const si of indices){
+        const s=S.structures[si];
+        if(s){s.i1+=di; s.i2+=di; s.k1+=dk; s.k2+=dk;}
+      }
+      updateSelectInfo(); renderStructList();
+    }
+    S.drag=null; canvas.style.cursor='crosshair'; render(); return;
+  }
+  if(S.drag?.type==='rect'&&S.rectPreview){ const r=S.rectPreview, ny=Math.max(1,S.coords.y.length-1);
+    if(S.tool==='gauge'){
+      const gj=Math.ceil(ny/2), gk1=+(document.getElementById('gauge-k1').value)||1, gk2=+(document.getElementById('gauge-k2').value)||30;
+      const gvar=document.getElementById('gauge-var').value;
+      if(gvar==='W-LEVEL') S.gauges.push({name:'G'+(S.gauges.length+1),i:r.i1,j:gj,k1:0,k2:0,variable:'W-LEVEL'});
+      else S.gauges.push({name:'G'+(S.gauges.length+1),i:r.i1,j:gj,k1:gk1,k2:Math.min(gk2,S.coords.z.length-1),variable:gvar});
+      renderGaugeList();
+    } else if(S.tool==='select'){
+      // 드래그 범위 내 구조물 전부 선택
+      S.multiSel=new Set();
+      for(let si=0;si<S.structures.length;si++){
+        const s=S.structures[si];
+        if(s.i1<=r.i2&&s.i2>=r.i1&&s.k1<=r.k2&&s.k2>=r.k1) S.multiSel.add(si);
+      }
+      if(S.multiSel.size>0) S.selectedIdx=[...S.multiSel][0];
+      updateSelectInfo(); renderStructList();
+    } else if(S.tool==='trapezoid'){
+      // Trapezoid: drag start side → slope side
+      pushHistory();
+      const mid=(r.i1+r.i2)/2;
+      const dir=(S.drag.sc.i<mid)?'left':'right';
+      addTrapezoid(r.i1, r.i2, r.k1, r.k2, dir);
+    } else if(S.tool==='erase'){
+      pushHistory();
+      S.structures=S.structures.filter(s=>!(s.i1>=r.i1&&s.i2<=r.i2&&s.k1>=r.k1&&s.k2<=r.k2));
+    } else if(S.tool==='obst'){
+      pushHistory();
+      S.structures.push({type:'obst',i1:r.i1,j1:1,k1:r.k1,i2:r.i2,j2:ny,k2:r.k2});
+    } else if(S.tool==='porous'){
+      pushHistory();
+      S.structures.push({type:'porous',i1:r.i1,j1:1,k1:r.k1,i2:r.i2,j2:ny,k2:r.k2,cd:+(document.getElementById('porous-cd').value)||0,porosity:+(document.getElementById('porous-val').value)||0.5});
+    }
+    renderStructList();
+  }
+  S.drag=null; S.rectPreview=null; canvas.style.cursor='crosshair'; render();
+});
+canvas.addEventListener('wheel',e=>{ e.preventDefault(); const r=canvas.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top; const[mx,mz]=s2m(px,py); const f=e.deltaY<0?1.15:1/1.15; S.view.zoom=Math.max(1,Math.min(2000,S.view.zoom*f)); const[mx2,mz2]=s2m(px,py); S.view.cx-=(mx2-mx); S.view.cz-=(mz2-mz); render(); },{passive:false});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+// === STRUCTURE UI ===
+function setTool(t){
+  S.tool=t;
+  if(t!=='select') S.selectedIdx=null;
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+  document.getElementById('porous-opts').style.display=(t==='porous')?'':'none';
+  document.getElementById('gauge-opts').style.display=(t==='gauge')?'':'none';
+  document.getElementById('trap-opts').style.display=(t==='trapezoid')?'':'none';
+  document.getElementById('select-opts').style.display=(t==='select'||S.selectedIdx!==null)?'':'none';
+  document.getElementById('preset-opts').style.display=(t==='gauge'||t==='erase'||t==='select')?'none':'';
+  const helps={
+    obst:'Left drag: draw OBST rectangle / Right drag: pan',
+    porous:'Left drag: draw POROUS rectangle / Right drag: pan',
+    trapezoid:'Left drag: base line → drag up for slope height',
+    select:'Click: select structure / Drag: move selected',
+    gauge:'Click: place gauge at X position',
+    erase:'Left drag: erase structures in rectangle'
+  };
+  document.getElementById('tool-help').textContent=helps[t]||'';
+  document.getElementById('st-tool').textContent='Tool: '+t.toUpperCase();
+  if(t==='trapezoid') applyPreset();
+  render();
+}
+function renderGaugeList(){
+  const el=document.getElementById('gauge-list');
+  if(!S.gauges.length){el.innerHTML='<div style="font-size:13px;color:var(--text3)">No gauges. Use GAUGE tool.</div>';return;}
+  el.innerHTML=S.gauges.map((g,i)=>`<div class="struct-item"><span class="badge" style="background:${g.variable==='W-LEVEL'?'#2563eb':'#059669'};color:#fff">G${i+1}</span><span style="flex:1;font-family:Consolas,monospace;font-size:12px;color:var(--text2)">${g.variable==='W-LEVEL'?`i=${g.i} j=${g.j} W-LEVEL`:`i=${g.i} j=${g.j} k=${g.k1}~${g.k2} ${g.variable}`}</span><span style="cursor:pointer;color:var(--danger);font-weight:bold" onclick="removeGauge(${i})">x</span></div>`).join('');
+}
+function removeGauge(i){S.gauges.splice(i,1);renderGaugeList();render();}
+function toggleGaugeK(){const wl=document.getElementById('gauge-var').value==='W-LEVEL';document.getElementById('gauge-k1').parentElement.style.display=wl?'none':'';document.getElementById('gauge-k2').parentElement.style.display=wl?'none':'';}
+
+// === UNDO / REDO ===
+const historyStack=[], redoStack=[];
+function pushHistory(){
+  historyStack.push(JSON.stringify(S.structures));
+  redoStack.length=0;
+  if(historyStack.length>50) historyStack.shift();
+  updateUndoButtons();
+}
+function structUndo(){
+  if(!historyStack.length) return;
+  redoStack.push(JSON.stringify(S.structures));
+  S.structures=JSON.parse(historyStack.pop());
+  renderStructList(); render(); updateUndoButtons();
+}
+function structRedo(){
+  if(!redoStack.length) return;
+  historyStack.push(JSON.stringify(S.structures));
+  S.structures=JSON.parse(redoStack.pop());
+  renderStructList(); render(); updateUndoButtons();
+}
+function updateUndoButtons(){
+  document.getElementById('btn-undo').disabled=!historyStack.length;
+  document.getElementById('btn-redo').disabled=!redoStack.length;
+  document.getElementById('struct-count').textContent=S.structures.length+' structures';
+}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='z'){e.preventDefault();structUndo();}
+  if(e.ctrlKey&&e.key==='y'){e.preventDefault();structRedo();}
+  if(e.key==='Delete'&&S.selectedIdx!==null) deleteSelected();
+});
+
+// === MATERIAL PRESETS ===
+const PRESETS={
+  caisson:{type:'obst',cd:0,porosity:0,label:'케이슨'},
+  crown:{type:'obst',cd:0,porosity:0,label:'상부콘크리트'},
+  seawall:{type:'obst',cd:0,porosity:0,label:'호안'},
+  armor:{type:'porous',cd:0,porosity:0.45,label:'피복석'},
+  core:{type:'porous',cd:0,porosity:0.35,label:'속채움'},
+  foundation:{type:'porous',cd:0,porosity:0.30,label:'기초사석'},
+  tetrapod:{type:'porous',cd:0,porosity:0.50,label:'소파블록'},
+};
+function applyPreset(){
+  const v=document.getElementById('material-preset').value;
+  const p=PRESETS[v];
+  if(!p) return;
+  if(p.type==='porous'){
+    document.getElementById('porous-cd').value=p.cd;
+    document.getElementById('porous-val').value=p.porosity;
+    document.getElementById('porous-opts').style.display='';
+    if(S.tool==='obst') setTool('porous');
+  } else {
+    document.getElementById('porous-opts').style.display='none';
+    if(S.tool==='porous') setTool('obst');
+  }
+  if(S.tool==='trapezoid'){
+    document.getElementById('trap-type').value=p.type;
+    document.getElementById('porous-opts').style.display=p.type==='porous'?'':'none';
+    if(p.type==='porous'){document.getElementById('porous-cd').value=p.cd;document.getElementById('porous-val').value=p.porosity;}
+  }
+}
+
+// === PRECISE INPUT ===
+function xToCell(x){
+  const cx=S.coords.x;
+  for(let i=0;i<cx.length-1;i++) if(x>=cx[i]&&x<cx[i+1]) return i+1;
+  return cx.length-1;
+}
+function zToCell(z){
+  const cz=S.coords.z;
+  for(let k=0;k<cz.length-1;k++) if(z>=cz[k]&&z<cz[k+1]) return k+1;
+  return cz.length-1;
+}
+function addPrecise(){
+  const x1=+document.getElementById('pi-x1').value, x2=+document.getElementById('pi-x2').value;
+  const z1=+document.getElementById('pi-z1').value, z2=+document.getElementById('pi-z2').value;
+  if(isNaN(x1)||isNaN(x2)||isNaN(z1)||isNaN(z2)){alert('좌표를 모두 입력하세요.');return;}
+  const i1=xToCell(Math.min(x1,x2)), i2=xToCell(Math.max(x1,x2));
+  const k1=zToCell(Math.min(z1,z2)), k2=zToCell(Math.max(z1,z2));
+  const ny=Math.max(1,S.coords.y.length-1);
+  const preset=document.getElementById('material-preset').value;
+  const p=PRESETS[preset];
+  pushHistory();
+  if(p&&p.type==='porous'||S.tool==='porous'){
+    const cd=+(document.getElementById('porous-cd').value)||0;
+    const por=+(document.getElementById('porous-val').value)||0.5;
+    S.structures.push({type:'porous',i1,j1:1,k1,i2,j2:ny,k2,cd,porosity:por});
+  } else {
+    S.structures.push({type:'obst',i1,j1:1,k1,i2,j2:ny,k2});
+  }
+  renderStructList(); render();
+}
+
+// === TRAPEZOID (Slope) ===
+function addTrapezoid(baseI1, baseI2, baseK, topK, direction){
+  // direction: 'left'=왼쪽에 경사면, 'right'=오른쪽에 경사면
+  // 경사비(V:H)로 한 층(dz) 올라갈 때 수평 후퇴량 결정
+  const ny=Math.max(1,S.coords.y.length-1);
+  const ttype=document.getElementById('trap-type').value;
+  const cd=+(document.getElementById('porous-cd').value)||0;
+  const por=+(document.getElementById('porous-val').value)||0.5;
+  const slopeVH=+(document.getElementById('trap-slope').value)||1; // V:H ratio
+  const cx=S.coords.x, cz=S.coords.z;
+  const kMin=Math.min(baseK,topK), kMax=Math.max(baseK,topK);
+
+  for(let k=kMin;k<=kMax;k++){
+    // 각 층에서 경사면 후퇴량 (셀 수)
+    const rowsFromBase=k-kMin;
+    // dz per row, dx per cell (평균)
+    const dz_row=cz.length>1?(cz[1]-cz[0]):0.5;
+    const dx_cell=cx.length>2?((cx.at(-1)-cx[0])/(cx.length-1)):0.5;
+    // 한 층 올라갈 때 수평 후퇴 (m) = dz / (V/H) = dz * H/V
+    const retreat_m = dz_row / slopeVH; // H = dz/slope
+    const retreat_cells = Math.round(retreat_m * rowsFromBase / dx_cell);
+
+    let si1=baseI1, si2=baseI2;
+    if(direction==='left'){
+      // 왼쪽 경사: 왼쪽 끝이 안쪽으로 후퇴
+      si1=baseI1+retreat_cells;
+    } else {
+      // 오른쪽 경사: 오른쪽 끝이 안쪽으로 후퇴
+      si2=baseI2-retreat_cells;
+    }
+    if(si1>si2) continue;
+    if(ttype==='porous') S.structures.push({type:'porous',i1:si1,j1:1,k1:k,i2:si2,j2:ny,k2:k,cd,porosity:por});
+    else S.structures.push({type:'obst',i1:si1,j1:1,k1:k,i2:si2,j2:ny,k2:k});
+  }
+  renderStructList(); render();
+}
+
+// === SELECT / MOVE / COPY / DELETE ===
+function selectStructAt(i,k){
+  for(let si=S.structures.length-1;si>=0;si--){
+    const s=S.structures[si];
+    if(i>=s.i1&&i<=s.i2&&k>=s.k1&&k<=s.k2){
+      S.selectedIdx=si; S.multiSel=new Set([si]);
+      // Auto-switch to select tool and show controls
+      setTool('select');
+      updateSelectInfo(); renderStructList(); render();
+      return;
+    }
+  }
+  S.selectedIdx=null; updateSelectInfo(); renderStructList(); render();
+}
+function selectStructByIndex(idx){
+  S.selectedIdx=idx;
+  if(S.tool!=='select') setTool('select');
+  document.getElementById('select-opts').style.display='';
+  updateSelectInfo(); renderStructList(); render();
+  // Precise input에 좌표 채우기
+  if(idx!==null&&idx<S.structures.length){
+    const s=S.structures[idx], cx=S.coords.x, cz=S.coords.z;
+    if(cx.length>1&&cz.length>1){
+      document.getElementById('pi-x1').value=(cx[s.i1-1]||0).toFixed(1);
+      document.getElementById('pi-x2').value=(cx[s.i2]||cx.at(-1)).toFixed(1);
+      document.getElementById('pi-z1').value=(cz[s.k1-1]||0).toFixed(1);
+      document.getElementById('pi-z2').value=(cz[s.k2]||cz.at(-1)).toFixed(1);
+    }
+  }
+}
+function updateSelectInfo(){
+  const el=document.getElementById('select-info');
+  if(!el) return;
+  if(S.multiSel.size>1){
+    el.innerHTML=`<b>${S.multiSel.size}개 선택됨</b> — Move/Copy/Delete로 일괄 조작`;
+    return;
+  }
+  if(S.selectedIdx===null||S.selectedIdx>=S.structures.length){
+    el.textContent='Canvas 클릭 또는 드래그로 구조물 선택';
+    return;
+  }
+  const s=S.structures[S.selectedIdx];
+  const cx=S.coords.x, cz=S.coords.z;
+  if(!cx.length||!cz.length){el.textContent='Grid를 먼저 정의하세요';return;}
+  const x1=(cx[s.i1-1]||0).toFixed(1), x2=(cx[Math.min(s.i2,cx.length-1)]||cx.at(-1)).toFixed(1);
+  const z1=(cz[s.k1-1]||0).toFixed(1), z2=(cz[Math.min(s.k2,cz.length-1)]||cz.at(-1)).toFixed(1);
+  const w=(parseFloat(x2)-parseFloat(x1)).toFixed(1), h=(parseFloat(z2)-parseFloat(z1)).toFixed(1);
+  el.innerHTML=`<b>#${S.selectedIdx+1} ${s.type.toUpperCase()}</b> &nbsp; ${w}m x ${h}m<br>`
+    +`i=[${s.i1},${s.i2}] k=[${s.k1},${s.k2}]<br>`
+    +`X=[${x1},${x2}]m Z=[${z1},${z2}]m`
+    +(s.type==='porous'?`<br>porosity=${s.porosity} Cd=${s.cd}`:'');
+}
+function moveSelected(di,dk){
+  const indices=S.multiSel.size>0?[...S.multiSel]:(S.selectedIdx!==null?[S.selectedIdx]:[]);
+  if(!indices.length){alert('구조물을 먼저 선택하세요');return;}
+  pushHistory();
+  for(const si of indices){
+    const s=S.structures[si];
+    if(s){s.i1+=di; s.i2+=di; s.k1+=dk; s.k2+=dk;}
+  }
+  updateSelectInfo(); renderStructList(); render();
+}
+function copySelected(){
+  if(S.selectedIdx===null||S.selectedIdx>=S.structures.length){alert('구조물을 먼저 선택하세요');return;}
+  pushHistory();
+  const orig=S.structures[S.selectedIdx];
+  const s={type:orig.type,i1:orig.i1+2,j1:orig.j1,k1:orig.k1,i2:orig.i2+2,j2:orig.j2,k2:orig.k2};
+  if(orig.type==='porous'){s.cd=orig.cd;s.porosity=orig.porosity;}
+  S.structures.push(s);
+  S.selectedIdx=S.structures.length-1;
+  updateSelectInfo(); renderStructList(); render();
+}
+function deleteSelected(){
+  const indices=S.multiSel.size>0?[...S.multiSel].sort((a,b)=>b-a):(S.selectedIdx!==null?[S.selectedIdx]:[]);
+  if(!indices.length) return;
+  pushHistory();
+  for(const si of indices) S.structures.splice(si,1);  // 역순이라 인덱스 안 깨짐
+  S.selectedIdx=null; S.multiSel=new Set();
+  updateSelectInfo(); renderStructList(); render();
+}
+function clearGauges(){S.gauges=[];renderGaugeList();render();}
+function renderStructList(){
+  updateUndoButtons();
+  const el=document.getElementById('struct-list');
+  if(!S.structures.length){ el.innerHTML='<div style="font-size:14px;color:var(--text3)">No structures. Draw on canvas.</div>'; return; }
+  const obst=S.structures.filter(s=>s.type==='obst'), por=S.structures.filter(s=>s.type==='porous');
+  el.innerHTML=`<div style="font-size:13px;color:var(--text2);margin-bottom:6px">OBST: ${obst.length} / POROUS: ${por.length}</div>`+
+    S.structures.slice(0,80).map((s,i)=>{
+      const sel=i===S.selectedIdx||S.multiSel.has(i);
+      const bg=sel?'border:2px solid #2563eb;background:rgba(37,99,235,0.08)':'';
+      const cx=S.coords.x, cz=S.coords.z;
+      const x1=(cx[s.i1-1]||0).toFixed(1), x2=(cx[s.i2]||cx.at(-1)||0).toFixed(1);
+      const z1=(cz[s.k1-1]||0).toFixed(1), z2=(cz[s.k2]||cz.at(-1)||0).toFixed(1);
+      return `<div class="struct-item" style="cursor:pointer;${bg}" onclick="selectStructByIndex(${i})"><span class="badge ${s.type}">${s.type==='obst'?'OBST':'POR'}</span><span style="flex:1;font-family:Consolas,monospace;font-size:11px;color:var(--text2)">X[${x1}-${x2}] Z[${z1}-${z2}]${s.type==='porous'?' n='+s.porosity:''}</span><span style="cursor:pointer;color:var(--danger);font-weight:bold;padding:0 4px" onclick="event.stopPropagation();pushHistory();removeStruct(${i})">x</span></div>`;
+    }).join('')+
+    (S.structures.length>80?`<div style="font-size:12px;color:var(--text3)">... and ${S.structures.length-80} more</div>`:'');
+}
+function removeStruct(i){ S.structures.splice(i,1); if(S.selectedIdx===i)S.selectedIdx=null; renderStructList(); render(); }
+function clearStructures(){ pushHistory(); S.structures=[]; S.selectedIdx=null; renderStructList(); render(); }
+
+// === .st.json IMPORT / EXPORT ===
+function pointInPolygon(x,z,poly){
+  // Ray casting algorithm
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const xi=poly[i][0],zi=poly[i][1],xj=poly[j][0],zj=poly[j][1];
+    if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+
+function rasterizeZone(zone, cx, cz){
+  // 폴리곤을 격자 셀로 래스터화
+  const cells=[];
+  const poly=zone.polygon;
+  if(!poly||poly.length<3) return cells;
+  for(let i=1;i<cx.length;i++){
+    const xc=(cx[i-1]+cx[i])/2;
+    for(let k=1;k<cz.length;k++){
+      const zc=(cz[k-1]+cz[k])/2;
+      if(pointInPolygon(xc,zc,poly)) cells.push({i,k});
+    }
+  }
+  return cells;
+}
+
+function importStJson(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const st=JSON.parse(e.target.result);
+      if(st.format!=='cadmas-structure'){alert('유효한 .st.json 파일이 아닙니다.');return;}
+      const cx=S.coords.x, cz=S.coords.z;
+      if(cx.length<2||cz.length<2){alert('Grid를 먼저 정의하세요.');return;}
+      const ny=Math.max(1,S.coords.y.length-1);
+
+      // origin offset — 사용자 입력
+      const defaultX=st.origin?.x||0, defaultZ=st.origin?.z||0;
+      const dimW=st.dimensions?.width||0, dimH=st.dimensions?.height||0;
+      const userInput=prompt(
+        `구조물 배치 위치 (X, Z offset in meters)\n`+
+        `구조물 크기: ${dimW.toFixed(1)}m x ${dimH.toFixed(1)}m\n`+
+        `도메인: ${cx[0].toFixed(1)} ~ ${cx.at(-1).toFixed(1)}m (X), ${cz[0].toFixed(1)} ~ ${cz.at(-1).toFixed(1)}m (Z)\n\n`+
+        `X offset, Z offset:`,
+        `${defaultX}, ${defaultZ}`
+      );
+      if(userInput===null) return;
+      const parts=userInput.split(',').map(s=>parseFloat(s.trim()));
+      const ox=isNaN(parts[0])?0:parts[0], oz=isNaN(parts[1])?0:parts[1];
+
+      pushHistory();
+      let added=0;
+      for(const zone of st.zones){
+        // offset 적용된 폴리곤
+        const poly=zone.polygon.map(p=>[p[0]+ox, p[1]+oz]);
+        const zoneWithPoly={...zone, polygon:poly};
+        const cells=rasterizeZone(zoneWithPoly, cx, cz);
+        if(!cells.length) continue;
+
+        // 연속된 셀을 행(k)별로 그룹화 → OBST/POROUS 블록 최소화
+        const byK={};
+        for(const c of cells){
+          if(!byK[c.k]) byK[c.k]=[];
+          byK[c.k].push(c.i);
+        }
+        for(const[k,iList] of Object.entries(byK)){
+          iList.sort((a,b)=>a-b);
+          // 연속 구간 찾기
+          let start=iList[0];
+          for(let idx=1;idx<=iList.length;idx++){
+            if(idx===iList.length||iList[idx]!==iList[idx-1]+1){
+              const end=iList[idx-1];
+              const kk=+k;
+              if(zone.type==='porous'){
+                const por=zone.properties?.porosity??0.5;
+                const cd=zone.properties?.cd??0;
+                S.structures.push({type:'porous',i1:start,j1:1,k1:kk,i2:end,j2:ny,k2:kk,cd,porosity:por});
+              } else {
+                S.structures.push({type:'obst',i1:start,j1:1,k1:kk,i2:end,j2:ny,k2:kk});
+              }
+              added++;
+              if(idx<iList.length) start=iList[idx];
+            }
+          }
+        }
+      }
+      renderStructList(); render();
+      alert(`${st.name||'Structure'}: ${st.zones.length}개 zone → ${added}개 셀 블록 생성`);
+    }catch(err){alert('파싱 오류: '+err.message);}
+  };
+  reader.readAsText(file);
+  input.value='';
+}
+
+function exportStJson(){
+  if(!S.structures.length){alert('구조물이 없습니다.');return;}
+  const cx=S.coords.x, cz=S.coords.z;
+  if(cx.length<2||cz.length<2){alert('Grid를 먼저 정의하세요.');return;}
+
+  // 구조물을 타입별로 그룹화하고, 외곽 폴리곤 생성
+  // 단순화: 각 구조물 블록을 개별 zone으로 저장
+  const zones=[];
+  // 같은 타입+속성끼리 인접한 것을 합치기 위해 타입별 그룹화
+  const groups={};
+  for(const s of S.structures){
+    const key=s.type+(s.type==='porous'?`_${s.porosity}_${s.cd}`:'');
+    if(!groups[key]) groups[key]={type:s.type, porosity:s.porosity, cd:s.cd, cells:[]};
+    for(let i=s.i1;i<=s.i2;i++) for(let k=s.k1;k<=s.k2;k++) groups[key].cells.push({i,k});
+  }
+
+  for(const[key,g] of Object.entries(groups)){
+    // 셀들의 bounding polygon (convex hull 근사 → 사실 bbox로 단순화)
+    if(!g.cells.length) continue;
+    const iMin=Math.min(...g.cells.map(c=>c.i)), iMax=Math.max(...g.cells.map(c=>c.i));
+    const kMin=Math.min(...g.cells.map(c=>c.k)), kMax=Math.max(...g.cells.map(c=>c.k));
+    const x1=cx[iMin-1]||0, x2=cx[Math.min(iMax,cx.length-1)]||cx.at(-1);
+    const z1=cz[kMin-1]||0, z2=cz[Math.min(kMax,cz.length-1)]||cz.at(-1);
+
+    // 행별 외곽선 추출 (경사면 반영)
+    const byK={};
+    for(const c of g.cells){
+      if(!byK[c.k]) byK[c.k]={min:c.i,max:c.i};
+      else {byK[c.k].min=Math.min(byK[c.k].min,c.i);byK[c.k].max=Math.max(byK[c.k].max,c.i);}
+    }
+    const kKeys=Object.keys(byK).map(Number).sort((a,b)=>a-b);
+    // 왼쪽 외곽 (아래→위)
+    const leftEdge=kKeys.map(k=>[cx[byK[k].min-1]||0, cz[k-1]||0]);
+    // 오른쪽 외곽 (위→아래)
+    const rightEdge=kKeys.map(k=>[cx[Math.min(byK[k].max,cx.length-1)]||cx.at(-1), cz[k]||cz.at(-1)]).reverse();
+    // 상단 닫기
+    const topK=kKeys.at(-1);
+    const topLeft=[cx[byK[topK].min-1]||0, cz[topK]||cz.at(-1)];
+    const topRight=[cx[Math.min(byK[topK].max,cx.length-1)]||cx.at(-1), cz[topK]||cz.at(-1)];
+    // 하단 닫기
+    const botK=kKeys[0];
+    const botLeft=[cx[byK[botK].min-1]||0, cz[botK-1]||0];
+    const botRight=[cx[Math.min(byK[botK].max,cx.length-1)]||cx.at(-1), cz[botK-1]||0];
+
+    const polygon=[botLeft, botRight, ...rightEdge.slice(0,-1), topRight, topLeft, ...leftEdge.slice(1).reverse()];
+    // 중복 제거
+    const clean=polygon.filter((p,i)=>i===0||p[0]!==polygon[i-1][0]||p[1]!==polygon[i-1][1]);
+
+    const zone={
+      name: g.type==='obst'?'Solid':'Porous',
+      type: g.type,
+      polygon: clean.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]),
+      properties: g.type==='porous'?{porosity:g.porosity,cd:g.cd}:{}
+    };
+    zones.push(zone);
+  }
+
+  const stJson={
+    format:'cadmas-structure',
+    version:'1.0',
+    name: prompt('구조물 이름:','Breakwater')||'Breakwater',
+    units:'m',
+    origin:{x:0,z:0},
+    layers:{},
+    zones
+  };
+
+  const blob=new Blob([JSON.stringify(stJson,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=(stJson.name.replace(/\s+/g,'_'))+'.st.json'; a.click();
+}
+
+// === WAVE UI ===
+function updateWaveUI(){
+  const t=document.getElementById('wave-type').value;
+  const m=document.getElementById('wave-method').value;
+  document.getElementById('sec-regular').style.display=t==='matrix-irreg'?'none':'';
+  document.getElementById('sec-irreg').style.display=t==='matrix-irreg'?'':'none';
+  document.getElementById('sec-mtb-opts').style.display=t.startsWith('matrix')?'':'none';
+  document.getElementById('fg-order').style.display=t==='stream'?'':'none';
+  document.getElementById('btn-mtb').style.display=t.startsWith('matrix')?'':'none';
+  document.getElementById('fg-src-cell').style.display=m==='src'?'':'none';
+}
+
+function syncDepth(){
+  const wl=+(document.getElementById('wave-wl').value)||0;
+  const sb=+(document.getElementById('wave-seabed').value)||0;
+  document.getElementById('wave-depth').value=Math.max(0,wl-sb).toFixed(2);
+}
+
+// === EXPERIMENT DESIGN ===
+function calcWavelength(T, h, g=9.8){
+  // 분산관계식 반복 계산
+  let L = g*T*T/(2*Math.PI); // 심해파장
+  for(let i=0;i<100;i++){
+    const Lp=L;
+    L = g*T*T/(2*Math.PI) * Math.tanh(2*Math.PI*h/Lp);
+    if(Math.abs(L-Lp)<0.0001) break;
+  }
+  return L;
+}
+function calcExperiment(){
+  const wtype = document.getElementById('wave-type').value;
+  const h = +(document.getElementById('wave-depth').value)||1;
+  const factor = +(document.getElementById('exp-factor').value)||3;
+  const absorber = +(document.getElementById('exp-absorber').value)||3;
+  const nGauges = +(document.getElementById('exp-gauges').value)||3;
+  const gaugeStart = +(document.getElementById('exp-gauge-start').value)||1.5;
+
+  let H, T, L, waveSpeed, waveType;
+  if(wtype==='matrix-irreg'){
+    H = +(document.getElementById('wave-hs').value)||1;
+    T = +(document.getElementById('wave-tp').value)||8;
+    waveType = '불규칙파 (JONSWAP)';
+  } else {
+    H = +(document.getElementById('wave-h').value)||0.5;
+    T = +(document.getElementById('wave-t').value)||8;
+    waveType = '규칙파';
+  }
+
+  // 파장 계산
+  L = calcWavelength(T, h);
+  waveSpeed = L / T;
+  const Ldeep = 9.8*T*T/(2*Math.PI);
+  const dOverL = h / L;
+  const waveRegime = dOverL > 0.5 ? '심해파' : dOverL > 0.05 ? '중간파' : '천해파';
+
+  // 도메인 설계
+  const structW = +(document.getElementById('exp-struct-w').value)||0;
+  const propagDist = factor * L + 3 * H;  // 소스→구조물 전면
+  const absorberDist = absorber * L;       // 구조물 배후+소파
+  const structX = propagDist;              // 구조물 전면 X좌표
+  const totalDomain = propagDist + structW + absorberDist;
+
+  // 파고계 위치 (구조물 전면 기준, 앞쪽)
+  const gaugePositions = [];
+  for(let i=0;i<nGauges;i++) gaugePositions.push(gaugeStart*L + L*i);
+  // 절대 X좌표 (왼쪽 경계에서)
+  const gaugeFromLeft = gaugePositions.map(d => structX - d);
+
+  // 시간 지침
+  const tTravel = propagDist / waveSpeed;  // 파 도달 시간
+  const tAnalysisMin = T * 200;
+  const tAnalysisRec = T * 400;
+  const tTotal = 3 * tTravel + tAnalysisRec;
+  const dt = 0.02;  // 1/50초
+
+  // 내부소스 위치 추천 (구조물에서 factor*L)
+  const srcX = propagDist;
+
+  const el = document.getElementById('exp-result');
+  el.innerHTML =
+`<b>━━ 파랑 조건 ━━</b>
+${waveType}: H=${H}m, T=${T}s, h=${h}m
+파장 L = <b>${L.toFixed(1)}m</b> (심해 L₀=${Ldeep.toFixed(1)}m)
+파속도 C = ${waveSpeed.toFixed(2)} m/s
+수심/파장 h/L = ${dOverL.toFixed(3)} → <b>${waveRegime}</b>
+
+<b>━━ 도메인 설계 ━━</b>
+구조물 앞 거리 = ${factor}L + 3H = <b>${propagDist.toFixed(1)}m</b>
+소파장치 거리  = ${absorber}L = <b>${absorberDist.toFixed(1)}m</b>
+전체 도메인    = <b>${totalDomain.toFixed(1)}m</b>
+내부소스 위치  ≈ X=${srcX.toFixed(1)}m (구조물에서 ${factor}L)
+
+<b>━━ 파고계 위치 (구조물 앞) ━━</b>
+${gaugePositions.map((d,i)=>{const x=gaugeFromLeft[i];return `G${i+1}: 구조물 앞 ${d.toFixed(1)}m (X=${x.toFixed(1)}m)${x<0?' ⚠ 도메인 밖!':''}`}).join('\n')}
+
+<b>━━ 시간 지침 ━━</b>
+파 도달시간 t₀ = ${tTravel.toFixed(1)}s
+최소 분석시간  = 200T = <b>${tAnalysisMin.toFixed(0)}s</b>
+권장 분석시간  = 400T = <b>${tAnalysisRec.toFixed(0)}s</b>
+총 실험시간    = 3t₀ + tW = <b>${tTotal.toFixed(0)}s</b>
+계산 간격 dt   = ${dt}s (1/50)`;
+
+  // 구조물이 있으면 Grid X에 자동 제안 표시
+  const cx = S.coords.x;
+  if(cx.length>1){
+    const domainLen = cx.at(-1)-cx[0];
+    const ratio = totalDomain/domainLen;
+    el.innerHTML += `\n\n<b>━━ 현재 Grid 비교 ━━</b>
+현재 도메인: ${cx[0].toFixed(1)} ~ ${cx.at(-1).toFixed(1)}m (${domainLen.toFixed(1)}m)
+필요 도메인: ${totalDomain.toFixed(1)}m
+${ratio>1.1?'⚠ 도메인이 '+(totalDomain-domainLen).toFixed(0)+'m 부족!':'✓ 도메인 충분'}`;
+  }
+
+  // Apply 버튼 표시 + 계산값 저장
+  S._exp={H,T,L,h,wl:+(document.getElementById('wave-wl').value)||0,
+          propagDist,absorberDist,totalDomain,gaugePositions,gaugeFromLeft,
+          tAnalysisRec,dt,waveSpeed,srcX,nGauges};
+  document.getElementById('exp-apply-wrap').style.display='';
+}
+
+function applyExperiment(){
+  const e=S._exp;
+  if(!e){alert('먼저 Calculate를 실행하세요.');return;}
+
+  // === Grid X: 균등 격자 (dx = L/20) ===
+  const dx=Math.max(0.1, Math.round(e.L/20*100)/100);
+  const xTotal=e.totalDomain;
+
+  S.zones.x=[{start:0, end:Math.round(xTotal*10)/10, dx}];
+
+  // === Grid Y: 최소 (3D 필수 2셀) ===
+  S.zones.y=[{start:0, end:1, dx:1}];
+
+  // === Grid Z: 바닥~수면+여유 ===
+  const dz=Math.max(0.1, Math.round(e.H/10*100)/100);
+  const zTop=Math.round((e.wl+e.H*2)*10)/10;
+  S.zones.z=[{start:0, end:zTop, dx:dz}];
+
+  // Grid 재빌드
+  ['x','y','z'].forEach(d=>renderZoneList(d));
+  rebuildGrid();
+
+  // === Settings: 시간 ===
+  document.getElementById('time-end').value=Math.round(e.tAnalysisRec);
+
+  // fitView를 다음 프레임에서 실행 (렌더링 완료 후)
+  requestAnimationFrame(()=>{
+    fitView();
+    setTimeout(()=>alert(`격자 세팅 완료!\n`+
+      `Grid: ${S.coords.x.length}×${S.coords.y.length}×${S.coords.z.length} nodes\n`+
+      `도메인: ${xTotal.toFixed(1)}m × ${zTop}m\n`+
+      `dx=${dx}m, dz=${dz}m\n`+
+      `TIME END: ${Math.round(e.tAnalysisRec)}s\n\n`+
+      `→ Grid 탭에서 구조물 부근 미세격자 추가 가능\n`+
+      `→ Structure 탭에서 구조물 배치 후 게이지 설정`), 100);
+  });
+}
+
+// === WAVE / MTB ===
+function solveK(omega,h,g=9.8){ let k=omega*omega/g; for(let i=0;i<100;i++){const th=Math.tanh(k*h);const f=omega*omega-g*k*th;const df=-g*(th+k*h*(1-th*th));k-=f/df;if(Math.abs(f/df)<1e-12)break;} return Math.max(k,1e-10); }
+function jonswap(f,Hs,Tp,gam=3.3){ const fp=1/Tp,g=9.8,sig=f<fp?0.07:0.09; const r=Math.exp(-((f-fp)**2)/(2*sig*sig*fp*fp)); const a=(5/16)*Hs*Hs*fp**4*(1-0.287*Math.log(gam)); return a*g*g*Math.pow(2*Math.PI,-4)*Math.pow(f,-5)*Math.exp(-1.25*Math.pow(fp/f,4))*Math.pow(gam,r); }
+
+function generateMTB(){
+  const wt=document.getElementById('wave-type').value, dep=+document.getElementById('wave-depth').value, dt=+document.getElementById('mtb-dt').value, nzL=+document.getElementById('mtb-nz').value, g=+document.getElementById('mate-gravity').value||9.8;
+  let comps=[];
+  // Build component waves
+  if(wt==='matrix-reg'){
+    const H=+document.getElementById('wave-h').value, T=+document.getElementById('wave-t').value, w=2*Math.PI/T;
+    comps.push({H,w,k:solveK(w,dep,g),ph:0});
+  } else {
+    const Hs=+document.getElementById('wave-hs').value,Tp=+document.getElementById('wave-tp').value,gam=+document.getElementById('wave-gamma').value,N=+document.getElementById('wave-ncomp').value;
+    const fp=1/Tp,fmin=0.3*fp,fmax=3*fp,df=(fmax-fmin)/N;
+    for(let i=0;i<N;i++){const f=fmin+(i+.5)*df,Sf=jonswap(f,Hs,Tp,gam),Hi=Math.sqrt(2*Sf*df),w=2*Math.PI*f; comps.push({H:Hi,w,k:solveK(w,dep,g),ph:Math.random()*2*Math.PI});}
+    // Hs scaling: ensure 4*sqrt(sum(H^2/2)) = Hs
+    let m0=0; for(const c of comps) m0+=c.H*c.H/2;
+    const scale=Hs/(4*Math.sqrt(m0));
+    for(const c of comps) c.H*=2*scale;   // H = 파고(진폭×2). 아래 수면·유속 식이 H/2를 진폭으로 쓴다 (공개판 2026-12-21 고침: 예전에는 목표 Hs의 절반이 나옴)
+  }
+  // MTB duration = one cycle that CADMAS repeats via PERIOD
+  // Regular: 1 wave period. Irregular: recycle time (= Duration field)
+  const cycleDur = wt==='matrix-reg' ? (+document.getElementById('wave-t').value) : (+document.getElementById('wave-dur').value);
+  const TN=Math.floor(cycleDur/dt);
+  // Z levels (relative to still water level, ascending)
+  const dz=dep/(nzL-1), zL=[]; for(let j=0;j<nzL;j++) zL.push(j*dz-dep);
+  let L=[]; L.push(`LEVEL-ON  ${nzL}  ${TN}   0.0`);
+  for(let j=0;j<zL.length;j+=10) L.push(zL.slice(j,j+10).map(v=>v.toFixed(5).padStart(12)).join(''));
+  // Phase Tn = 0 → ~1 within one cycle
+  for(let n=0;n<TN;n++){
+    const t=n*dt, tn=t/cycleDur;
+    let eta=0; for(const c of comps) eta+=(c.H/2)*Math.cos(c.w*t+c.ph);
+    L.push(`T  ${tn.toFixed(5).padStart(10)}  ${eta.toFixed(5).padStart(10)}`);
+    for(let j=0;j<nzL;j++){
+      let u=0,w=0;
+      for(const c of comps){
+        const ch=Math.cosh(c.k*(zL[j]+dep))/Math.sinh(c.k*dep);
+        const sh=Math.sinh(c.k*(zL[j]+dep))/Math.sinh(c.k*dep);
+        u+=(c.w*c.H/2)*ch*Math.cos(c.w*t+c.ph);
+        w+=(c.w*c.H/2)*sh*Math.sin(c.w*t+c.ph);
+      }
+      L.push(`   ${u.toFixed(5).padStart(10)}  ${w.toFixed(5).padStart(10)}`);
+    }
+  }
+  return L.join('\n');
+}
+
+// === FILE GENERATION ===
+function val(id){return document.getElementById(id).value;}
+function pad(n){return String(n).padStart(6);}
+
+function generateDataIn(){
+  const cx=S.coords.x,cy=S.coords.y,cz=S.coords.z;
+  if(cx.length<2||cy.length<2||cz.length<2) return '# Error: Define grid first\n';
+  const L=[];
+  L.push('###########################################################');
+  L.push('#  CADMAS-SURF/3D Input File');
+  L.push('#  Generated by CADMAS Preprocessor');
+  L.push('###########################################################','');
+  const np=+val('mpi-np')||1;
+  if(np>1){ const nx=cx.length-1; for(let s=1;s<np;s++) L.push(`PARALLEL X  ${Math.round(nx*s/np)}`); L.push(''); }
+  L.push('#EQUATION K-EPS CALC','');
+  L.push(`TIME  AUTO   ${val('time-auto-min')}   ${val('time-auto-max')}`);
+  L.push(`TIME  LIMIT  ${val('time-lim-min')}   ${val('time-lim-max')}`);
+  L.push(`TIME  END    ${val('time-steps')}   ${val('time-end')}`,'');
+  L.push(`MATE  W-LEVEL            ${val('wave-wl')}`);
+  L.push(`MATE  DENSITY            ${val('mate-density')}`);
+  L.push(`MATE  K-VISC             ${val('mate-kvisc')}`);
+  L.push(`MATE  GRAVITY            ${val('mate-gravity')}`,'');
+  const wt=document.getElementById('wave-type').value;
+  const wm=document.getElementById('wave-method').value;
+  if(wm==='src'){
+    L.push(`MODEL WAVE-SRC X ${val('wave-src-cell')}`);
+    if(wt==='stream') L.push(`MODEL WAVE-SRC FUNC STREAM ${val('wave-order')}`);
+    else L.push('MODEL WAVE-SRC FUNC MATRIX');
+    L.push(`MODEL WAVE-SRC DEPTH ${val('wave-depth')}`);
+    if(wt==='matrix-irreg'){ L.push(`MODEL WAVE-SRC HEIGHT ${val('wave-hs')}`); L.push(`MODEL WAVE-SRC PERIOD ${val('wave-dur')}`); }
+    else{ L.push(`MODEL WAVE-SRC HEIGHT ${val('wave-h')}`); L.push(`MODEL WAVE-SRC PERIOD ${val('wave-t')}`); }
+    L.push('MODEL WAVE-SRC AMPL 0.0');
+  } else {
+    if(wt==='stream') L.push(`MODEL WAVE-BC X- FUNC STREAM ${val('wave-order')}`);
+    else L.push('MODEL WAVE-BC X- FUNC MATRIX');
+    L.push(`MODEL WAVE-BC X- DEPTH ${val('wave-depth')}`);
+    if(wt==='matrix-irreg'){ L.push(`MODEL WAVE-BC X- HEIGHT ${val('wave-hs')}`); L.push(`MODEL WAVE-BC X- PERIOD ${val('wave-dur')}`); }
+    else{ L.push(`MODEL WAVE-BC X- HEIGHT ${val('wave-h')}`); L.push(`MODEL WAVE-BC X- PERIOD ${val('wave-t')}`); }
+    L.push('MODEL WAVE-BC X- AMPL 0.0');
+  }
+  L.push('');
+  L.push(`COMP  MTRX M-ILUBCGSTAB  ${val('solv-omega')}`);
+  L.push(`COMP  MTRX MAX-ITR       ${val('solv-maxitr')}`);
+  L.push(`COMP  MTRX A-ERROR       ${val('solv-aerr')}`);
+  L.push(`COMP  MTRX R-ERROR       ${val('solv-rerr')}`);
+  L.push(`COMP  SCHM VP-DONOR      ${val('solv-donor')}`);
+  if(document.getElementById('solv-slope').value==='1') L.push('COMP  SCHM FF-SLOPE');
+  L.push('','###########################################################');
+  L.push('GRID  X'); for(const v of cx) L.push(v.toExponential(14)); L.push('END');
+  L.push('GRID  Y'); for(const v of cy) L.push(v.toExponential(14)); L.push('END');
+  L.push('GRID  Z'); for(const v of cz) L.push(v.toExponential(14)); L.push('END');
+  const obsts=S.structures.filter(s=>s.type==='obst'), pors=S.structures.filter(s=>s.type==='porous');
+  for(const s of obsts) L.push(`OBST    ${pad(s.i1)}${pad(s.j1)}${pad(s.k1)}${pad(s.i2)}${pad(s.j2)}${pad(s.k2)}`);
+  if(pors.length){ L.push('POROUS LIM  1.00000000000000e-04'); for(const s of pors) L.push(`POROUS V    ${pad(s.i1)}${pad(s.j1)}${pad(s.k1)}${pad(s.i2)}${pad(s.j2)}${pad(s.k2)}      ${s.cd.toExponential(10)}      ${s.porosity.toExponential(10)}`); }
+  // Boundary conditions
+  L.push('',`B.C.  D                    VP  ${val('bc-vp')}`);
+  L.push(`B.C.  D                    F   ${val('bc-f')}`);
+  // Options
+  L.push('','OPTION T-DOOR BUB       0.2','OPTION T-DOOR DROP   FREE-RUNDOWN','OPTION SUB-LOOP         1');
+  // Damping zone
+  if(document.getElementById('damp-on').checked){
+    const ds=val('damp-start'), de=val('damp-end');
+    if(+de>+ds) L.push('',`DAMP  X+  ${ds}  ${de}`);
+  }
+  // Output files
+  L.push('',`FILE GRP TIME          ${val('out-grp-s')}  ${val('out-grp-e')}  ${val('out-grp-dt')}`);
+  if(S.gauges.length){
+    L.push(`FILE TRN TIME     ${val('out-trn-s')}  ${val('out-trn-e')}  ${val('out-trn-dt')}`,'');
+    for(const g of S.gauges){
+      if(g.variable==='W-LEVEL'){
+        // ANS SRC 또는 좌표 기반
+        if(g.name==='SRC'||g.name==='ANS'||g.i===0) L.push(`FILE   TRN   W-LEVEL   ANS   SRC`);
+        else L.push(`FILE   TRN   W-LEVEL   ${g.i}   ${g.j}`);
+      } else {
+        for(let k=g.k1;k<=g.k2;k++) L.push(`FILE   TRN   POINT   ${g.variable}   ${g.i}   ${g.j}   ${k}`);
+      }
+    }
+  }
+  return L.join('\n')+'\n';
+}
+
+function generateDataEnv(){ return `1\n 'data'               ${+val('mpi-np')||1}          0\n`; }
+function generateRunBat(){ const np=+val('mpi-np')||1; return `@echo off\nsetlocal\nset "WORKDIR=%~dp0input"\nREM 직접 빌드한 cadmas3d.exe 경로로 바꾸세요\nset "EXE=C:\\CADMAS-SURF-3D\\build\\cadmas3d.exe"\ncall "C:\\Program Files (x86)\\Intel\\oneAPI\\setvars.bat" intel64 >nul 2>&1\ncd /d "%WORKDIR%"\ncopy /Y "%EXE%" . >nul 2>&1\necho Running CADMAS-SURF/3D (${np} processes)...\nmpiexec -n ${np} cadmas3d.exe\necho Done.\ndir /B data.list* data.tran data.grp* 2>nul\npause\n`; }
+
+function getContent(t){ return t==='datain'?generateDataIn():t==='dataenv'?generateDataEnv():t==='datamtb'?generateMTB():generateRunBat(); }
+function getName(t){ return {datain:'data.in',dataenv:'data.env',datamtb:'data.mtb',runbat:'run.bat'}[t]; }
+
+// === EXPORT ===
+function updatePreview(){ const t=document.getElementById('preview-file').value, c=getContent(t), lines=c.split('\n'); document.getElementById('filePreview').textContent=lines.slice(0,200).join('\n')+(lines.length>200?`\n... (${lines.length} lines total)`:''); }
+function downloadFile(t){ const b=new Blob([getContent(t)],{type:'text/plain'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=getName(t); a.click(); URL.revokeObjectURL(a.href); }
+async function downloadAll(){
+  // JSZip 동적 로드
+  if(!window.JSZip){
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    document.head.appendChild(s);
+    await new Promise(r=>{s.onload=r;s.onerror=()=>{
+      // fallback: 개별 다운로드
+      const ts=['datain','dataenv']; if(document.getElementById('wave-type').value.startsWith('matrix')) ts.push('datamtb'); ts.push('runbat');
+      ts.forEach((t,i)=>setTimeout(()=>downloadFile(t),i*300)); r();
+    }});
+  }
+  if(!window.JSZip){ return; }
+  const zip=new JSZip();
+  const folder=zip.folder('input');
+  folder.file('data.in', getContent('datain'));
+  folder.file('data.env', getContent('dataenv'));
+  if(document.getElementById('wave-type').value.startsWith('matrix'))
+    folder.file('data.mtb', getContent('datamtb'));
+  zip.file('run.bat', getContent('runbat'));
+  const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='cadmas_input.zip'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+// === PARALLEL ===
+function updateParallel(){ const np=+val('mpi-np')||1, nx=Math.max(1,S.coords.x.length-1); if(np<=1) document.getElementById('parallelInfo').textContent='Serial mode'; else{ const sp=[]; for(let s=1;s<np;s++) sp.push(Math.round(nx*s/np)); document.getElementById('parallelInfo').innerHTML=`${np} processes, PARALLEL X: <code>${sp.join(', ')}</code>`; } }
+
+// === IMPORT data.in ===
+function importDataIn(input){
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const text=e.target.result;
+    const lines=text.split('\n');
+    // Reset
+    S.zones={x:[],y:[],z:[]}; S.structures=[]; S.gauges=[];
+    let gridDir=null, gridCoords={x:[],y:[],z:[]};
+
+    for(const line of lines){
+      const s=line.trim();
+      if(!s||s.startsWith('#')) continue;
+      const p=s.split(/\s+/);
+
+      // GRID
+      if(s==='GRID  X'||s==='GRID X'){gridDir='x';continue;}
+      if(s==='GRID  Y'||s==='GRID Y'){gridDir='y';continue;}
+      if(s==='GRID  Z'||s==='GRID Z'){gridDir='z';continue;}
+      if(s==='END'){gridDir=null;continue;}
+      if(gridDir){try{gridCoords[gridDir].push(parseFloat(s));continue;}catch(e){gridDir=null;}}
+
+      // TIME
+      if(p[0]==='TIME'&&p[1]==='AUTO'){document.getElementById('time-auto-min').value=p[2];document.getElementById('time-auto-max').value=p[3];}
+      if(p[0]==='TIME'&&p[1]==='LIMIT'){document.getElementById('time-lim-min').value=p[2];document.getElementById('time-lim-max').value=p[3];}
+      if(p[0]==='TIME'&&p[1]==='END'){document.getElementById('time-steps').value=p[2];document.getElementById('time-end').value=p[3];}
+
+      // MATE
+      if(p[0]==='MATE'&&p[1]==='W-LEVEL'){document.getElementById('wave-wl').value=p[2];}
+      if(p[0]==='MATE'&&p[1]==='DENSITY'){document.getElementById('mate-density').value=p[2];}
+      if(p[0]==='MATE'&&p[1]==='K-VISC'){document.getElementById('mate-kvisc').value=p[2];}
+      if(p[0]==='MATE'&&p[1]==='GRAVITY'){document.getElementById('mate-gravity').value=p[2];}
+
+      // WAVE-BC
+      if(p[0]==='MODEL'&&p[1]==='WAVE-BC'){
+        document.getElementById('wave-method').value='bc';
+        if(p[3]==='FUNC'){
+          if(p[4]==='MATRIX'){document.getElementById('wave-type').value='matrix-reg';}
+          else if(p[4]==='STREAM'){document.getElementById('wave-type').value='stream';document.getElementById('wave-order').value=p[5]||'10';}
+        }
+        if(p[3]==='DEPTH') document.getElementById('wave-depth').value=p[4];
+        if(p[3]==='HEIGHT') document.getElementById('wave-h').value=p[4];
+        if(p[3]==='PERIOD') document.getElementById('wave-t').value=p[4];
+      }
+
+      // WAVE-SRC
+      if(p[0]==='MODEL'&&p[1]==='WAVE-SRC'){
+        document.getElementById('wave-method').value='src';
+        if(p[2]==='X'&&p.length>=4&&!isNaN(p[3])) document.getElementById('wave-src-cell').value=p[3];
+        if(p[2]==='FUNC'){
+          if(p[3]==='MATRIX') document.getElementById('wave-type').value='matrix-reg';
+          else if(p[3]==='STREAM'){document.getElementById('wave-type').value='stream';document.getElementById('wave-order').value=p[4]||'10';}
+        }
+        if(p[2]==='DEPTH') document.getElementById('wave-depth').value=p[3];
+        if(p[2]==='HEIGHT') document.getElementById('wave-h').value=p[3];
+        if(p[2]==='PERIOD') document.getElementById('wave-t').value=p[3];
+      }
+
+      // PARALLEL
+      if(p[0]==='PARALLEL'){
+        const np=+document.getElementById('mpi-np').value||1;
+        document.getElementById('mpi-np').value=Math.max(np,2);// count PARALLEL lines + 1
+      }
+
+      // COMP
+      if(p[0]==='COMP'&&p[1]==='MTRX'&&p[2]==='M-ILUBCGSTAB') document.getElementById('solv-omega').value=p[3];
+      if(p[0]==='COMP'&&p[1]==='MTRX'&&p[2]==='MAX-ITR') document.getElementById('solv-maxitr').value=p[3];
+      if(p[0]==='COMP'&&p[1]==='MTRX'&&p[2]==='A-ERROR') document.getElementById('solv-aerr').value=p[3];
+      if(p[0]==='COMP'&&p[1]==='MTRX'&&p[2]==='R-ERROR') document.getElementById('solv-rerr').value=p[3];
+      if(p[0]==='COMP'&&p[1]==='SCHM'&&p[2]==='VP-DONOR') document.getElementById('solv-donor').value=p[3];
+
+      // OBST (6 values: i1 j1 k1 i2 j2 k2)
+      if(p[0]==='OBST'&&p.length>=7){
+        S.structures.push({type:'obst',i1:+p[1],j1:+p[2],k1:+p[3],i2:+p[4],j2:+p[5],k2:+p[6]});
+      }
+
+      // POROUS V
+      if(p[0]==='POROUS'&&p[1]==='V'&&p.length>=10){
+        S.structures.push({type:'porous',i1:+p[2],j1:+p[3],k1:+p[4],i2:+p[5],j2:+p[6],k2:+p[7],cd:+p[8],porosity:+p[9]});
+      }
+
+      // FILE TRN W-LEVEL
+      if(p[0]==='FILE'&&p[1]==='TRN'&&p[2]==='W-LEVEL'){
+        if(p[3]==='ANS'){
+          // W-LEVEL ANS SRC/X-/X+ etc
+          if(!S.gauges.find(g=>g.name==='ANS'))
+            S.gauges.push({name:'ANS',i:0,j:0,k1:0,k2:0,variable:'W-LEVEL'});
+        } else {
+          const gi=+p[3],gj=+p[4];
+          if(!isNaN(gi)&&!S.gauges.find(g=>g.i===gi&&g.j===gj&&g.variable==='W-LEVEL'))
+            S.gauges.push({name:'G'+(S.gauges.length+1),i:gi,j:gj,k1:0,k2:0,variable:'W-LEVEL'});
+        }
+      }
+      // FILE TRN POINT
+      if(p[0]==='FILE'&&p[1]==='TRN'&&p[2]==='POINT'){
+        // Only add unique gauge positions (group by i,j)
+        const gi=+p[4],gj=+p[5],gk=+p[6],gvar=p[3];
+        const existing=S.gauges.find(g=>g.i===gi&&g.j===gj&&g.variable===gvar);
+        if(existing){existing.k2=Math.max(existing.k2,gk);existing.k1=Math.min(existing.k1,gk);}
+        else S.gauges.push({name:'G'+(S.gauges.length+1),i:gi,j:gj,k1:gk,k2:gk,variable:gvar});
+      }
+
+      // FILE GRP/TRN TIME
+      // DAMP
+      if(p[0]==='DAMP'){
+        document.getElementById('damp-on').checked=true;
+        document.getElementById('damp-start').value=p[2]||0;
+        document.getElementById('damp-end').value=p[3]||0;
+      }
+      if(p[0]==='FILE'&&p[1]==='GRP'&&p[2]==='TIME'){
+        document.getElementById('out-grp-s').value=p[3];document.getElementById('out-grp-e').value=p[4];document.getElementById('out-grp-dt').value=p[5];
+      }
+      if(p[0]==='FILE'&&p[1]==='TRN'&&p[2]==='TIME'){
+        document.getElementById('out-trn-s').value=p[3];document.getElementById('out-trn-e').value=p[4];document.getElementById('out-trn-dt').value=p[5];
+      }
+    }
+
+    // Convert grid coords to zones (detect uniform segments)
+    function coordsToZones(coords){
+      if(coords.length<2) return [];
+      const zones=[];
+      let zoneStart=coords[0], prevDx=coords[1]-coords[0];
+      for(let i=2;i<coords.length;i++){
+        const dx=coords[i]-coords[i-1];
+        if(Math.abs(dx-prevDx)>0.001*prevDx){
+          zones.push({start:zoneStart,end:coords[i-1],dx:parseFloat(prevDx.toFixed(6))});
+          zoneStart=coords[i-1]; prevDx=dx;
+        }
+      }
+      zones.push({start:zoneStart,end:coords[coords.length-1],dx:parseFloat(prevDx.toFixed(6))});
+      return zones;
+    }
+
+    S.zones.x=coordsToZones(gridCoords.x);
+    S.zones.y=coordsToZones(gridCoords.y);
+    S.zones.z=coordsToZones(gridCoords.z);
+
+    // Count PARALLEL lines for MPI
+    const parLines=lines.filter(l=>l.trim().startsWith('PARALLEL'));
+    document.getElementById('mpi-np').value=parLines.length+1;
+
+    ['x','y','z'].forEach(d=>renderZoneList(d));
+    rebuildGrid(); renderStructList(); renderGaugeList(); updateWaveUI(); updateParallel(); fitView();
+    alert(`Imported: ${gridCoords.x.length}x${gridCoords.y.length}x${gridCoords.z.length} grid, ${S.structures.length} structures, ${S.gauges.length} gauges`);
+  };
+  reader.readAsText(file);
+}
+
+// === DOMAIN PNG — Canvas view cropped to domain, high-res ===
+function exportCanvasPNG(){
+  const cx=S.coords.x, cz=S.coords.z;
+  if(cx.length<2||cz.length<2){alert('Grid not defined');return;}
+  // First fit the view to domain
+  fitView();
+  // Wait a frame for render to complete, then capture
+  requestAnimationFrame(()=>{
+    // Domain bounds on screen
+    const[dx1,dy1]=m2s(cx[0],cz.at(-1));
+    const[dx2,dy2]=m2s(cx.at(-1),cz[0]);
+    const mg=30; // margin around domain
+    const sx=Math.max(0,Math.floor(dx1-mg-20)); // extra left for wave generator label
+    const sy=Math.max(0,Math.floor(dy1-mg-20)); // extra top for gauge labels
+    const sw=Math.min(W,Math.ceil(dx2+mg))-sx;
+    const sh=Math.min(H,Math.ceil(dy2+mg+16))-sy; // extra bottom for axis labels
+    // Scale up 3x
+    const sc=3;
+    const tmpC=document.createElement('canvas'); tmpC.width=sw*sc; tmpC.height=sh*sc+40*sc;
+    const g=tmpC.getContext('2d');
+    // Title bar
+    g.fillStyle='#fff'; g.fillRect(0,0,tmpC.width,38*sc);
+    g.fillStyle='#1e293b'; g.font=`bold ${15*sc}px sans-serif`; g.textAlign='left';
+    g.fillText('CADMAS-SURF/3D Domain Schematic',10*sc,26*sc);
+    const nx=cx.length-1,ny=Math.max(1,S.coords.y.length-1),nz=cz.length-1;
+    g.font=`${10*sc}px Consolas,monospace`; g.fillStyle='#64748b';
+    g.fillText(`Grid: ${nx}x${ny}x${nz} = ${(nx*ny*nz).toLocaleString()} cells`,420*sc,26*sc);
+    // Canvas content
+    g.drawImage(canvas, sx,sy,sw,sh, 0,38*sc,sw*sc,sh*sc);
+    const a=document.createElement('a'); a.href=tmpC.toDataURL('image/png'); a.download='cadmas_domain.png'; a.click();
+  });
+}
+
+
+
+
+
+// === GRID DIAGRAM (actual grid lines) ===
+function exportGridDiagram(){
+  const cx=S.coords.x, cz=S.coords.z;
+  if(cx.length<2||cz.length<2){alert('Grid not defined');return;}
+  const xMin=cx[0],xMax=cx.at(-1),zMin=cz[0],zMax=cz.at(-1);
+  const xRange=xMax-xMin, zRange=zMax-zMin;
+  const wl=+document.getElementById('wave-wl').value||0;
+
+  const imgW=1600, margin={l:70,r:30,t:50,b:70};
+  const plotW=imgW-margin.l-margin.r;
+  const vExag=Math.max(3, Math.round(xRange/zRange/3));
+  const plotH=Math.round(plotW*(zRange/xRange)*vExag);
+  const imgH=plotH+margin.t+margin.b;
+  const scX=plotW/xRange, scZ=plotH/zRange;
+  const toX=x=>margin.l+(x-xMin)*scX;
+  const toZ=z=>margin.t+plotH-(z-zMin)*scZ;
+
+  const c=document.createElement('canvas'); c.width=imgW; c.height=imgH;
+  const g=c.getContext('2d');
+  g.fillStyle='#fff'; g.fillRect(0,0,imgW,imgH);
+
+  // Grid lines X (vertical)
+  g.strokeStyle='rgba(100,116,139,0.35)'; g.lineWidth=0.5;
+  const maxXlines=500;
+  const xSkip=Math.max(1,Math.ceil(cx.length/maxXlines));
+  for(let i=0;i<cx.length;i+=xSkip){
+    g.beginPath();g.moveTo(toX(cx[i]),toZ(zMax));g.lineTo(toX(cx[i]),toZ(zMin));g.stroke();
+  }
+  // Grid lines Z (horizontal)
+  for(const z of cz){
+    g.beginPath();g.moveTo(toX(xMin),toZ(z));g.lineTo(toX(xMax),toZ(z));g.stroke();
+  }
+
+  // Structures — profile overlay on grid
+  const gStructTop=new Array(cx.length).fill(0);
+  for(const s of S.structures){for(let i=s.i1;i<=Math.min(s.i2,cx.length-1);i++) gStructTop[i]=Math.max(gStructTop[i],s.k2);}
+  let gsi1=cx.length,gsi2=0;
+  for(let i=0;i<cx.length;i++){if(gStructTop[i]>0){gsi1=Math.min(gsi1,i);gsi2=Math.max(gsi2,i);}}
+  if(gsi1<gsi2){
+    g.fillStyle='rgba(71,85,105,0.35)';g.beginPath();
+    g.moveTo(toX(cx[gsi1]||xMin),toZ(zMin));
+    for(let i=gsi1;i<=gsi2;i++){if(gStructTop[i]>0) g.lineTo(toX(cx[i]||xMin),toZ(cz[Math.min(gStructTop[i],cz.length-1)]||zMax));}
+    g.lineTo(toX(cx[gsi2]||xMax),toZ(zMin));g.closePath();g.fill();
+    g.strokeStyle='#334155';g.lineWidth=1.5;g.beginPath();
+    g.moveTo(toX(cx[gsi1]||xMin),toZ(zMin));
+    for(let i=gsi1;i<=gsi2;i++){if(gStructTop[i]>0) g.lineTo(toX(cx[i]||xMin),toZ(cz[Math.min(gStructTop[i],cz.length-1)]||zMax));}
+    g.lineTo(toX(cx[gsi2]||xMax),toZ(zMin));g.stroke();
+  }
+
+  // Water level
+  if(wl>=zMin&&wl<=zMax){g.strokeStyle='#2563eb';g.lineWidth=2;g.setLineDash([8,4]);g.beginPath();g.moveTo(toX(xMin),toZ(wl));g.lineTo(toX(xMax),toZ(wl));g.stroke();g.setLineDash([]);g.fillStyle='#2563eb';g.font='11px sans-serif';g.textAlign='left';g.fillText(`WL=${wl}m`,toX(xMax)+4,toZ(wl)+4);}
+
+  // Domain border
+  g.strokeStyle='#1e293b';g.lineWidth=1.5;g.strokeRect(toX(xMin),toZ(zMax),plotW,plotH);
+
+  // Axes
+  g.fillStyle='#475569';g.font='11px Consolas,monospace';g.textAlign='center';
+  const xStep=Math.pow(10,Math.floor(Math.log10(xRange/6)));
+  for(let x=Math.ceil(xMin/xStep)*xStep;x<=xMax;x+=xStep){g.fillText(x.toFixed(0),toX(x),toZ(zMin)+18);}
+  g.fillText('X (m)',toX((xMin+xMax)/2),toZ(zMin)+32);
+  g.textAlign='right';
+  const zStep=Math.pow(10,Math.floor(Math.log10(zRange/5)));
+  for(let z=Math.ceil(zMin/zStep)*zStep;z<=zMax;z+=zStep){g.fillText(z.toFixed(1),toX(xMin)-6,toZ(z)+4);}
+  g.save();g.translate(14,(toZ(zMax)+toZ(zMin))/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText('Z (m)',0,0);g.restore();
+
+  // dx spacing profile (bottom chart)
+  const dxArr=[];for(let i=0;i<cx.length-1;i++) dxArr.push(cx[i+1]-cx[i]);
+  const dxMax=Math.max(...dxArr), dxMin=Math.min(...dxArr);
+  const chartH=30, chartY=imgH-margin.b+38;
+  g.fillStyle='#f0f2f5';g.fillRect(toX(xMin),chartY-chartH,plotW,chartH);
+  g.strokeStyle='#94a3b8';g.lineWidth=0.5;g.strokeRect(toX(xMin),chartY-chartH,plotW,chartH);
+  g.fillStyle='#2563eb';
+  for(let i=0;i<dxArr.length;i++){
+    const barH=dxMax>0?(dxArr[i]/dxMax)*chartH:1;
+    g.fillRect(toX(cx[i]),chartY-barH,Math.max((toX(cx[i+1])-toX(cx[i])),1),barH);
+  }
+  g.fillStyle='#1e293b';g.font='10px sans-serif';g.textAlign='left';
+  g.fillText(`dx: ${dxMin.toFixed(2)}~${dxMax.toFixed(2)}m`,toX(xMin),chartY+12);
+  g.textAlign='right';g.fillText('dx profile',toX(xMax),chartY-chartH-2);
+
+  // Title & info
+  const nx=cx.length-1,ny=S.coords.y.length-1,nz=cz.length-1;
+  g.fillStyle='#1e293b';g.font='bold 15px sans-serif';g.textAlign='left';
+  g.fillText('CADMAS-SURF/3D Grid Layout',margin.l,20);
+  g.font='12px Consolas,monospace';g.fillStyle='#475569';
+  g.fillText(`${nx}x${ny}x${nz} cells | dx: ${dxMin.toFixed(2)}~${dxMax.toFixed(2)}m | dz: ${(cz[1]-cz[0]).toFixed(2)}m | V.E.=${vExag}x`,margin.l,36);
+
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='cadmas_grid.png';a.click();
+}
+
+// === FROUDE ===
+function froudeCalc(){
+  const N=+document.getElementById('fr-scale').value||30;
+  document.getElementById('fr-scale-label').textContent=N;
+  const sqN=Math.sqrt(N);
+  const get=id=>{const v=+document.getElementById(id).value; return v||null;};
+  const h=get('fr-h-proto'), H=get('fr-H-proto'), T=get('fr-T-proto'), L=get('fr-L-proto');
+  const SL=get('fr-SL-proto'), DL=get('fr-DL-proto'), P=get('fr-P-proto'), Q=get('fr-Q-proto');
+  const W=get('fr-W-proto'), w=get('fr-w-proto');
+  let html='';
+  const row=(label,proto,model,unit,formula)=>{
+    if(proto===null) return;
+    html+=`<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:2px 0"><span>${label}</span><span><b>${model.toFixed(4)}</b> ${unit}</span><span style="color:var(--text3);font-size:11px">${formula}</span></div>`;
+  };
+  row('Water Depth h',h,h?h/N:0,'m','÷N');
+  row('Wave Height H',H,H?H/N:0,'m','÷N');
+  row('Wave Period T',T,T?T/sqN:0,'s','÷√N');
+  row('Wavelength L',L,L?L/N:0,'m','÷N');
+  row('Structure Length',SL,SL?SL/N:0,'m','÷N');
+  row('Domain Length',DL,DL?DL/N:0,'m','÷N');
+  row('Wave Pressure',P,P?P/N:0,'kPa','÷N');
+  row('Overtopping Q',Q,Q?Q/Math.pow(N,1.5):0,'m³/s/m','÷N^1.5');
+  row('Armor Weight',W,W?W/Math.pow(N,3):0,'ton','÷N³');
+  row('Weight/m',w,w?w/(N*N):0,'ton/m','÷N²');
+  // Wave steepness & Ursell (scale-independent)
+  if(H&&T){
+    const g=9.8, L0=g*T*T/(2*Math.PI);
+    html+=`<div style="margin-top:8px;padding-top:8px;border-top:2px solid var(--border)">`;
+    html+=`<div>Deep-water L₀ = <b>${L0.toFixed(2)}</b> m → model: <b>${(L0/N).toFixed(3)}</b> m</div>`;
+    html+=`<div>Wave steepness H/L₀ = <b>${(H/L0).toFixed(4)}</b> (scale-independent)</div>`;
+    if(h) html+=`<div>Relative depth h/L₀ = <b>${(h/L0).toFixed(4)}</b></div>`;
+    html+=`</div>`;
+  }
+  document.getElementById('froude-result').innerHTML=html||'<span style="color:var(--text3)">Enter prototype values above</span>';
+}
+function froudeApply(){
+  const N=+document.getElementById('fr-scale').value||30;
+  const sqN=Math.sqrt(N);
+  const get=id=>{const v=+document.getElementById(id).value; return v||null;};
+  const h=get('fr-h-proto'), H=get('fr-H-proto'), T=get('fr-T-proto');
+  if(h){ document.getElementById('wave-wl').value=(h/N).toFixed(4); document.getElementById('wave-depth').value=(h/N).toFixed(4); }
+  if(H){ document.getElementById('wave-h').value=(H/N).toFixed(4); document.getElementById('wave-hs').value=(H/N).toFixed(4); }
+  if(T){ document.getElementById('wave-t').value=(T/sqN).toFixed(4); document.getElementById('wave-tp').value=(T/sqN).toFixed(4); }
+  render();
+  alert('Wave/depth settings updated with model scale values');
+}
+
+// === TABS ===
+document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  tab.classList.add('active'); document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+  if(tab.dataset.tab==='export') updatePreview();
+}));
+document.getElementById('wave-wl').addEventListener('change',render);
+document.getElementById('wave-method').addEventListener('change',render);
+document.getElementById('wave-src-cell').addEventListener('change',render);
+
+// === TUTORIAL PRESET ===
+function loadTutorial(){
+  S.zones.x=[{start:0,end:26,dx:0.1}]; S.zones.y=[{start:0,end:1,dx:0.2}]; S.zones.z=[{start:0,end:4,dx:0.1}];
+  ['x','y','z'].forEach(d=>renderZoneList(d)); rebuildGrid();
+  // Settings
+  document.getElementById('wave-type').value='matrix-reg'; updateWaveUI();
+  document.getElementById('wave-wl').value='1.0'; document.getElementById('wave-depth').value='1.0';
+  document.getElementById('wave-h').value='0.75'; document.getElementById('wave-t').value='15.0';
+  document.getElementById('mpi-np').value='4'; updateParallel();
+  document.getElementById('time-auto-min').value='1.0D-5'; document.getElementById('time-auto-max').value='1.0D-1';
+  document.getElementById('time-lim-min').value='1.0D-5'; document.getElementById('time-lim-max').value='1.0D0';
+  document.getElementById('time-end').value='15';
+  document.getElementById('mate-kvisc').value='1.0D-6';
+  // Structures
+  S.structures=[];
+  for(const o of T_O) S.structures.push({type:'obst',i1:o[0],j1:o[1],k1:o[2],i2:o[3],j2:o[4],k2:o[5]});
+  for(const p of T_P) S.structures.push({type:'porous',i1:p[0],j1:p[1],k1:p[2],i2:p[3],j2:p[4],k2:p[5],cd:0,porosity:p[6]});
+  // Gauges (tutorial: vertical profile at i=250, j=3, k=8~30)
+  S.gauges=[{name:'G1',i:250,j:3,k1:0,k2:0,variable:'W-LEVEL'},{name:'G2',i:250,j:3,k1:8,k2:30,variable:'P'}];
+  renderStructList(); renderGaugeList(); fitView();
+}
+
+// === INIT ===
+// Help tooltip positioning
+document.addEventListener('mouseover',e=>{
+  const btn=e.target.closest('.help-btn');
+  if(!btn) return;
+  const tip=btn.querySelector('.tip');
+  if(!tip) return;
+  const r=btn.getBoundingClientRect();
+  // 오른쪽에 공간 있으면 오른쪽, 없으면 아래
+  const spaceRight=window.innerWidth-r.right;
+  if(spaceRight>300){
+    tip.style.left=(r.right+8)+'px'; tip.style.top=r.top+'px';
+  } else {
+    tip.style.left=Math.max(8,r.left-100)+'px'; tip.style.top=(r.bottom+8)+'px';
+  }
+});
+function init(){ resizeCanvas(); window.addEventListener('resize',resizeCanvas); renderStructList(); renderGaugeList(); updateWaveUI(); toggleGaugeK(); S.selectedIdx=null; }
+init();
+</script>
+</body>
+</html>
