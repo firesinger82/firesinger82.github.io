@@ -1204,7 +1204,7 @@ const ANA={
 
   vars:['파랑 전파·회절','파고 분포'],P:{Hs:2,dir:0,Tp:12,ext:0},ui:[{k:'Hs',type:'range',l:'외해 유의파고 Hs',min:1,max:5,step:.5,f:v=>v.toFixed(1)+' m'},{k:'dir',type:'range',l:'파향 (SE 기준)',min:-35,max:35,step:1,f:v=>(v>0?'+':'')+v+'°'},{k:'Tp',type:'range',l:'주기 Tp',min:8,max:14,step:1,f:v=>v+' s'},{k:'ext',type:'check',l:'방파제 연장 (각 120 m)'}],gpu:1,
   /* H0: CPU 수면(eta)을 외해 Hs로 환산하므로 백파 강도(crest = eta / H0 / 파고비)도 같은 Hs/2로 나눠 Hs와 무관하게 한다 */
-  level:()=>.6,H0:c=>c.P.Hs/2,etaS:1.7,
+  level:()=>.6,H0:c=>ANA['port-wave'].hsNow(c)/2,etaS:1.7,hsNow:c=>c.P.Hs,   /* hsNow: 태풍 모드 시간축에서 그 시각 외해 Hs(v4_modes.js modeSetP time) */
   /* CPU 대체 경로(GPU를 못 쓸 때): 지형 격자(약 25 m)에서 같은 방정식. warmS 동안은 프레임마다 약 30 ms씩 나눠 계산.
      화면 표시(수면·파고 분포)용이며, 선석 판정에는 쓰지 않는다(판정은 kdTab). 규칙파 점 파고비는 격자·주기에 따라 크게 흔들린다(2026-12-18 측정) */
   sim:{Tp:12,dt:.6,sub:1,warmS:2100,ext:[[7390,5470,7380,5590],[7330,6130,7340,6010]],close:[[8300,3700,8060,4790]]},
@@ -1228,7 +1228,7 @@ const ANA={
       if(zone[k]){const a=al[k],tg=zone[k]===1?Math.cos(kk[k]*(T.gx[k]*d[0]+T.gy[k]*d[1])-s.w*t):0;v=v*(1-a)+a*tg}
       e2[k]=v;s.ms[k]+=bt*(v*v-s.ms[k])}}
     s.e2=e0;s.e0=e1;s.e1=e2},
-  gcfg:{Tp:12,lv:.6,dtF:.035,zoneM:420,reflN:50,absIn:.02,absOut:.083,warmS:1800,key:P=>P.Tp+'|'+P.ext,amp:()=>1,vs:c=>c.P.Hs/2,kdScale:c=>c.P.Hs,dir:c=>busanHead(c.P.dir||0),
+  gcfg:{Tp:12,lv:.6,dtF:.035,zoneM:420,reflN:50,absIn:.02,absOut:.083,warmS:1800,key:P=>P.Tp+'|'+P.ext,amp:()=>1,vs:c=>ANA['port-wave'].hsNow(c)/2,kdScale:c=>ANA['port-wave'].hsNow(c),dir:c=>busanHead(c.P.dir||0),
     elev:(x,y)=>DEFS.busan.elev(x,y),solid:(x,y,P)=>(P.ext&&ANA['port-wave'].sim.ext.some(s=>segD(x,y,s[0],s[1],s[2],s[3])<12))||ANA['port-wave'].sim.close.some(s=>segD(x,y,s[0],s[1],s[2],s[3])<14),
     inside:(x,y)=>BZ.inside(x,y),incEdge:(i,j,N,x,y)=>Math.min(N-1-j,y>5000?N-1-i:1e9),absEdge:(i,j,N,x,y)=>Math.min(i,j,y<=5000?N-1-i:1e9)},
   tick:(c,dt)=>{const A=ANA['port-wave'];if(GW.ok){GW.tick(c,dt,A.gcfg);return}
@@ -1242,9 +1242,9 @@ const ANA={
   samp:(T,arr,x,y)=>{const G=T.G,fx=Math.max(0,Math.min(G-1e-3,(x-T.x0)/T.st)),fy=Math.max(0,Math.min(G-1e-3,(y-T.x0)/T.st)),i=fx|0,j=fy|0,a=fx-i,b=fy-j,k=j*(G+1)+i;return arr[k]*(1-a)*(1-b)+arr[k+1]*a*(1-b)+arr[k+G+1]*(1-a)*b+arr[k+G+2]*a*b},
   kd:(T,x,y)=>GW.ok?GW.kdAt(x,y):T.wsim?Math.sqrt(2*Math.max(0,ANA['port-wave'].samp(T,T.wsim.ms,x,y))):0,
   /* CPU 수면·파고 분포는 입사 진폭 1로 계산하므로 GPU 경로(vs = Hs/2, kdScale = Hs)처럼 외해 Hs로 환산해 보여 준다 */
-  eta:(x,y,c)=>c.T.wsim?ANA['port-wave'].samp(c.T,c.T.wsim.e1,x,y)*c.P.Hs/2:0,
+  eta:(x,y,c)=>c.T.wsim?ANA['port-wave'].samp(c.T,c.T.wsim.e1,x,y)*ANA['port-wave'].hsNow(c)/2:0,
   amp:(x,y,c)=>Math.min(1,ANA['port-wave'].kd(c.T,x,y)),dynAmp:1,
-  ov:(k,x,y,z,w,lv,c)=>c.v===1&&w&&z<0&&c.T.wsim&&!c.T.wsim.land[k]?[...ramp(RP.kd,c.P.Hs*Math.sqrt(2*Math.max(0,c.T.wsim.ms[k]))),.8]:null,ovLive:1,
+  ov:(k,x,y,z,w,lv,c)=>c.v===1&&w&&z<0&&c.T.wsim&&!c.T.wsim.land[k]?[...ramp(RP.kd,ANA['port-wave'].hsNow(c)*Math.sqrt(2*Math.max(0,c.T.wsim.ms[k]))),.8]:null,ovLive:1,
   /* 정온도: WINK 파랑 추산자료(1979–2024, 부산 앞바다 격자점)에서 현재 파향 구간(22.5°)의 Hs 분포를 쓰고, 선석 파고 = Hs × 불규칙파 파고비(kdTab)가 0.5 m 이하인 시간 비율을 가동률로 산정 */
   secN:P=>'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW'.split(' ')[ANA['port-wave'].sec(P)],
   /* 판정은 원값으로 한다(사용자 결정 2026-12-20). 경계 근처는 표시 자릿수를 늘려 '0.50 m · 하역 중지'처럼 엇갈려 보이지 않게(fH·fO) */
@@ -1257,7 +1257,7 @@ const ANA={
   /* 선석 판정은 사전 계산표(KDTAB, 불규칙파 유효 파고비, scripts/build_kdtab.py)에서 읽는다. 주기는 1 s 마디, 파향은 5° 마디 사이 선형 보간.
      실시간 수면 계산과 무관하므로 워밍업을 기다리지 않고, GPU·CPU 경로나 화면 격자(모바일 640, 데스크톱 1024)와 상관없이 같은 값이 나온다 */
   kdTab:P=>{const t=KDTAB,v=t.v[P.ext?1:0],Tp=Number.isFinite(+P.Tp)&&+P.Tp>0?+P.Tp:12,dr=Number.isFinite(+P.dir)?+P.dir:0,row=v[Math.max(0,Math.min(v.length-1,Math.round(Tp-t.Tp0)))],x=Math.max(0,Math.min(row.length-1,(dr-t.d0)/t.dD)),i=Math.min(row.length-2,Math.floor(x)),a=x-i;return row[i].map((k,q)=>k*(1-a)+row[i+1][q]*a)},
-  hud:c=>{const A=ANA['port-wave'],kt=A.kdTab(c.P),r=BERTH.map((b,i)=>({n:b[0],h:c.P.Hs*kt[i],o:A.op(kt[i],c.P)}));c.opR=r;try{A.chart($('chart'),c)}catch(e){}
+  hud:c=>{const A=ANA['port-wave'],kt=A.kdTab(c.P),r=BERTH.map((b,i)=>({n:b[0],h:A.hsNow(c)*kt[i],o:A.op(kt[i],c.P)}));c.opR=r;try{A.chart($('chart'),c)}catch(e){}
     const f=o=>o>=99.95?'99.9+':Math.abs(o-97.5)<.05?o.toFixed(2):o.toFixed(1);
     return r.map(b=>`<div class="${A.okH(b.h)?'ok':'ng'}"><b>${A.fH(b.h)} m</b><span>${b.n} · ${A.okH(b.h)?'하역 가능':'하역 중지'}</span></div>`).join('')+`<div><b>${r.map(b=>f(b.o)).join(' · ')} %</b><span>조건부 가동률 (${r.map(b=>b.n.replace('북항 ','')).join('·')}) · ${A.secN(c.P)} 파향 구간만</span></div>`+`<div><b>${WCLIM.ann[c.P.ext?1:0].map(f).join(' · ')} %</b><span>연간 가동률 (모든 파향·주기, 1979–2024)</span></div>`},
   chart:(svg,c)=>{const r=c.opR;if(!r){svg.innerHTML='';return}const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const lo=Math.min(80,Math.floor(Math.min(...r.map(b=>b.o))/20)*20),T0=24,B0=20,L0=34,a={y:v=>T0+(100-v)/(100-lo)*(H-T0-B0)};let g=`<text x="2" y="12" fill="#a3bdc7">조건부 가동률 (%) · ${ANA['port-wave'].secN(c.P)} 구간</text>`;for(let v=lo;v<=100;v+=(100-lo)/2)g+=`<line x1="${L0}" x2="${W-6}" y1="${a.y(v)}" y2="${a.y(v)}" stroke="#2b4652"/><text x="${L0-4}" y="${a.y(v)+4}" text-anchor="end" fill="#a3bdc7">${v}</text>`;const bw=(W-60)/r.length,yl=a.y(97.5);
@@ -1878,16 +1878,18 @@ function modeSetP(id,reg,evk,o){const A=ANA[id],evs=[].concat(evk);A.P.md=0;A.mk
   /* 계산 범위 때문에 파고·주기를 바꿔 넣었으면 알린다(반올림 간격 차이는 알리지 않음) */
   const clip=(P,s)=>(P.Hs!==Math.round(s.Hs*2)/2?` · 파고는 계산 범위에 맞춰 ${P.Hs.toFixed(1)} m로 둠`:'')+(P.Tp!==Math.round(s.Tp)?` · 주기는 계산 범위에 맞춰 ${P.Tp} s로 둠`:'');
   const h0=A.hud;A.hud=c=>{const m=c.P.md;if(!m)return h0(c);const s=m===1?(A._snap||now()):ev(evs[m-2]),when=m===1?tdClock(s.t)+' 예보':s.when;
-    if(o.time&&m>=2){const E=EVD(evs[m-2],reg),t=c.t;return MODE_NOTE(`${E.hs(t).toFixed(1)} m · ${E.tp(t).toFixed(0)} s · ${dirK(E.dir(t))}쪽에서`,`${clockOf(E.w0,t)} (${E.yr}) WINK 추산 · 계산은 최대 파고(${clockOf(E.w0,peakT(E.hs,E.hours))}) 때 파향·주기로 하고 파고만 시각을 따름`+(o.note?o.note(c.P,s):'')+clip(c.P,s))+h0(c)}
+    if(o.time&&m>=2){const E=EVD(evs[m-2],reg),t=c.t;return MODE_NOTE(`${E.hs(t).toFixed(1)} m · ${E.tp(t).toFixed(0)} s · ${dirK(E.dir(t))}쪽에서`,`${clockOf(E.w0,t)} (${E.yr}) WINK 추산 · 계산은 최대 파고(${clockOf(E.w0,peakT(E.hs,E.hours))}) 때 파향·주기로 하고 파고만 시각을 따름`+(E.hs(t)>A.hsNow(c)+.01?` · 지금 파고는 계산 상한 ${A.hsNow(c).toFixed(1)} m로 둠`:'')+(o.note?o.note(c.P,s):'')+(c.P.Tp!==Math.round(s.Tp)?` · 주기는 계산 범위에 맞춰 ${c.P.Tp} s로 둠`:''))+h0(c)}
     return MODE_NOTE(`${s.Hs.toFixed(1)} m · ${s.Tp.toFixed(0)} s · ${dirK(s.dir)}쪽에서`,when+(o.note?o.note(c.P,s):'')+clip(c.P,s))+h0(c)};
   /* o.time(2026-12-21): 사건 모드에 시간축을 붙인다. 파향·주기는 최대 파고 때 값으로 계산해 두고(다시 워밍업하지 않게) 파고만 시각을 따라 비율로 바꾼다.
      태풍 경로 미니맵도 그 시각을 따른다. 시연·오늘·직접 설정이면 시간축 없음 */
   if(o.time){const hs0=A.hsNow,C0=A.chart,EV=m=>EVD(evs[m-2],reg),mk=m=>{const E=EV(m);return{min:0,max:E.hours,rate:1.2,l:'시각',start:Math.max(0,peakT(E.hs,E.hours)-8),f:v=>clockOf(E.w0,v)}};
     for(let i=2;i<A.modes.length;i++){const f=A.modes[i].set;A.modes[i].set=P=>{f(P);playing=true}}   /* 사건을 고르면 최대 파고 8시간 전부터 재생 */
     Object.defineProperty(A,'time',{configurable:true,get:()=>{const m=PS[id]&&PS[id].md;return m>=2?mk(m):undefined}});
-    A.hsNow=c=>{const m=c.P.md;if(m>=2){const E=EV(m);return c.P.Hs*E.hs(c.t)/Math.max(.01,E.hs(peakT(E.hs,E.hours)))}return hs0(c)};
+    /* 그 시각 추산 Hs를 그대로 쓰고 계산 상한(슬라이더 최대)에서만 자른다. 비율로 줄이면 매미(부산)처럼 최대가 상한을 넘는 사건에서 모든 시각이 낮아진다 */
+    const hsMax=()=>(A.ui.find(u=>u.k==='Hs')||{}).max||99;   /* 부르는 때 읽는다(부산항은 modeSetP 뒤에 최대를 10으로 올림) */
+    A.hsNow=c=>{const m=c.P.md;if(m>=2)return Math.min(hsMax(),EV(m).hs(c.t));return hs0(c)};
     const ch=(svg,c)=>{const E=EV(c.P.md);tsChart(svg,t=>E.hs(t),c.t,[],E.hours,'h','외해 유의파고 (m, WINK 추산)')};
-    Object.defineProperty(A,'chart',{configurable:true,get:()=>{const m=PS[id]&&PS[id].md;return m>=2?ch:C0}});
+    if(!o.keepChart)Object.defineProperty(A,'chart',{configurable:true,get:()=>{const m=PS[id]&&PS[id].md;return m>=2?ch:C0}});   /* keepChart: 부산항은 가동률 막대를 그대로 */
     A.ty=c=>{const k=evs[c.P.md-2];return k&&TYB[k]?{k,t:c.t,reg:o.wreg||reg}:null}}}
 /* 2) 시간 해석: 모드를 고르면 시간 축이 실제 시각으로 바뀌고 수위·파고가 자료를 따른다 */
 function modeTime(id,reg,evk,o){const A=ANA[id],evs=[].concat(evk);A.P.md=A.P.md||0;const P0={...A.P},T0=A.time,L0=A.level,C0=A.chart,H0=A.hud,hk=o.hs;const hs0=hk?A[hk]:null;
@@ -1910,7 +1912,7 @@ function modeTime(id,reg,evk,o){const A=ANA[id],evs=[].concat(evk);A.P.md=A.P.md
 /* 파랑·정온도(부산항): 파향 슬라이더는 SE(140°) 기준 ±35° */
 /* 파향은 원형 각도로 다룬다(359°와 1°는 2° 차이): 계산 범위 밖이면 원형 거리로 가장 가까운 끝값 */
 const wrap180=d=>((((d%360)+540)%360)-180);
-modeSetP('port-wave','busan',['hin','mae'],{apply:(P,s)=>{P.Hs=Math.max(1,Math.min(10,Math.round(s.Hs*2)/2));P.Tp=Math.max(8,Math.min(14,Math.round(s.Tp)));P.dir=Math.max(-35,Math.min(35,Math.round(wrap180(s.dir-140))))},
+modeSetP('port-wave','busan',['hin','mae'],{time:1,keepChart:1,apply:(P,s)=>{P.Hs=Math.max(1,Math.min(10,Math.round(s.Hs*2)/2));P.Tp=Math.max(8,Math.min(14,Math.round(s.Tp)));P.dir=Math.max(-35,Math.min(35,Math.round(wrap180(s.dir-140))))},
   note:(P,s)=>Math.abs(wrap180(s.dir-140))>35.5?` · 파향 ${dirK(s.dir)}(${Math.round(((s.dir%360)+360)%360)}°)${/서$/.test(dirK(s.dir))?'는':'은'} 계산 범위(SE±35°) 밖이라 SE${P.dir>0?'+':''}${P.dir}°로 둠`:''});
 ANA['port-wave'].ui[0].max=10;
 const eastDir=d=>{const x=((Math.round(d/5)*5)%360+360)%360;return x<=100?x:(x-100<360-x?100:0)};
