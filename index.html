@@ -53,7 +53,7 @@ html.viewing,html.viewing body{overflow:hidden}
 .mast h1{font-family:"Noto Serif KR",serif;font-weight:900;font-size:clamp(40px,7vw,92px);line-height:1;letter-spacing:-.04em;margin-bottom:20px}
 .mast h1 em{font-style:normal;color:var(--aqua)}
 .mast p{color:var(--mute);font-size:18px;max-width:36em;line-height:1.6}
-.mast p.ct{font-size:15px;margin-top:14px;color:var(--mute)}.mast .ct a{color:var(--aqua);text-decoration:none;display:inline-block;padding:6px 0}.mast .ct a:hover{text-decoration:underline}.mast .ct .sep{margin:0 10px}footer .mail a,footer a.ml{color:var(--mute)}
+.mast p.ct{font-size:15px;margin-top:14px;color:var(--mute)}.mast .ct a{color:var(--aqua);text-decoration:none;display:inline-block;padding:6px 0}.mast .ct a:hover{text-decoration:underline}.mast .ct a.cta{background:var(--aqua);color:#05141b;font-weight:700;padding:8px 20px;border-radius:999px}.mast .ct a.cta:hover,.mast .ct a.cta:focus-visible{text-decoration:none;filter:brightness(1.1)}.mast .ct .sep{margin:0 10px}footer .mail a,footer a.ml{color:var(--mute)}
 .tb{display:grid;grid-template-columns:1fr;margin:0;padding:0 0 0 26px;border-left:3px solid var(--aqua);flex:0 0 auto}
 .tb>div{padding:9px 0 10px;border-bottom:1px solid rgba(232,242,245,.16)}
 .tb>div:last-child{border-bottom:0}
@@ -99,7 +99,7 @@ html.viewing,html.viewing body{overflow:hidden}
 
 <header class="wrap bar">
   <b>Firesinger<i>.</i></b>
-  <nav aria-label="주요 메뉴"><a href="#scenes">디지털 트윈</a><a href="#mw">MarineWatch</a><a href="#ai">항만 AI</a><a href="#career">경력</a><a href="#tech">기술</a><a href="#projects">프로젝트</a><a href="#env">모델·도구</a></nav>
+  <nav aria-label="주요 메뉴"><a href="#scenes">디지털 트윈</a><a href="#mw">MarineWatch</a><a href="#ai">항만 AI</a><a href="#career">경력</a><a href="#tech">기술</a><a href="#projects">프로젝트</a><a href="#env">모델·도구</a><a href="#contact">연락</a></nav>
 </header>
 
 <section class="wrap mast">
@@ -107,7 +107,7 @@ html.viewing,html.viewing body{overflow:hidden}
     <p class="kick">해안·항만 수치해석 엔지니어 · 류성훈</p>
     <h1>연안을 <em>계산해서</em><br>보여 줍니다</h1>
     <p>현장 해양물리조사에서 시작해 수치모델로 항만과 연안의 문제를 풀어 왔습니다.<br>그 해석을 실측 지형 위의 3D 디지털 트윈으로 옮겨, 아래에서 직접 볼 수 있게 했습니다.</p>
-    <p class="ct">연락 <span class="mail" data-u="firesinger" data-d="gmail.com">firesinger (at) gmail.com</span><span class="sep">·</span><a href="#career">경력 보기 ↓</a><span class="sep">·</span><a href="https://firesinger82.github.io/marinewatch/" target="_blank" rel="noopener">MarineWatch 열기 ↗</a></p>
+    <p class="ct"><a class="cta" href="#contact">연락하기</a><span class="sep">·</span><a href="#career">경력 보기 ↓</a><span class="sep">·</span><a href="https://firesinger82.github.io/marinewatch/" target="_blank" rel="noopener">MarineWatch 열기 ↗</a></p>
   </div>
   <dl class="tb" aria-label="요약">
     <div><dt>해양 분야</dt><dd>2006 –</dd></div><div><dt>수치해석</dt><dd>2023 –</dd></div>
@@ -433,6 +433,10 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
 .why li{font-size:15px;line-height:1.6;color:var(--ink);padding-left:64px;position:relative}
 .why li b{position:absolute;left:0;top:1px;font-size:12.5px;color:var(--aqua);border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-weight:600}
 .whyk{margin-top:14px;font-size:16px;color:var(--sand)}
+.src{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--mute);text-underline-offset:3px}.src::after{content:"↗";font-size:.8em;margin-left:2px;color:var(--aqua)}.src:hover,.src:focus-visible{color:var(--aqua)}
+.contact .cl{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(20px,3vw,32px)}
+.contact .cl a{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:10px 22px;border:1px solid var(--aqua);border-radius:999px;color:var(--ink);text-decoration:none;font-size:17px;font-weight:600}
+.contact .cl a small{font-size:12.5px;color:var(--aqua);font-weight:500}.contact .cl a:hover,.contact .cl a:focus-visible{background:rgba(76,195,207,.12)}
 .plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
 .plan article{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px}
 .plan h4{font-size:17px;margin:0 0 2px}
@@ -516,9 +520,9 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
   </figure>
   <h3 class="envh">왜 지금인가 <small>2026년 12월 기준 공개 자료</small></h3>
   <ul class="why">
-    <li><b>예산</b>2027 해양수산부 예산에 해양·항만 AX 실증센터(69억, 국회 신규)와 피지컬 AI 하역장비 실증(74억, 정부안)이 들어갔습니다.</li>
-    <li><b>사업</b>항만 자율하역이송장비 AX 실증 공모(2026-12, 총 약 105억)로 디지털 트윈 실증이 시작됐습니다. 여기에 파랑·바람 조건을 더하면 하역 판단까지 이어집니다.</li>
-    <li><b>제도</b>항만안전특별법 시행령(2026-09 시행)으로 하역사의 악천후 대비 조치가 의무가 됐습니다. 선석별 파고·풍속 수치가 있으면 그 판단에 바로 쓸 수 있습니다.</li>
+    <li><b>예산</b>2027 해양수산부 예산에 해양·항만 AX 실증센터(<a class="src" href="https://m.sedaily.com/article/20122097" target="_blank" rel="noopener" title="서울경제 2026-12-03: 국회 심사에서 전액 증액 반영">69억, 국회 신규</a>)와 피지컬 AI 하역장비 실증(<a class="src" href="https://www.korea.kr/multi/visualNewsView.do?newsId=148975651" target="_blank" rel="noopener" title="해양수산부 2027 예산안 카드뉴스">74억, 정부안</a>)이 들어갔습니다.</li>
+    <li><b>사업</b>항만 자율하역이송장비 AX 실증 공모(<a class="src" href="https://eiec.kdi.re.kr/policy/materialView.do?num=291096" target="_blank" rel="noopener" title="해양수산부 보도자료 2026-12-10: 국비 73.5억, 전체 약 105억">2026-12, 총 약 105억</a>)로 디지털 트윈 실증이 시작됐습니다. 여기에 파랑·바람 조건을 더하면 하역 판단까지 이어집니다.</li>
+    <li><b>제도</b><a class="src" href="https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%ED%95%AD%EB%A7%8C%EC%95%88%EC%A0%84%ED%8A%B9%EB%B3%84%EB%B2%95%EC%8B%9C%ED%96%89%EB%A0%B9/%EC%A0%9C6%EC%A1%B0" target="_blank" rel="noopener" title="국가법령정보센터: 시행령 제6조 제1항 제5호(자체안전관리계획의 악천후 대비 조치)">항만안전특별법 시행령(2025-12 개정)</a>으로 하역사의 악천후 대비 조치가 의무가 됐습니다. 선석별 파고·풍속 수치가 있으면 그 판단에 바로 쓸 수 있습니다.</li>
     <li><b>현장</b>동해안 항만은 너울로 하역을 못 하는 날이 해마다 수십 일이고, 강풍·너울 속 계류 선박 사고도 이어집니다.</li>
     <li><b>국내</b>실시간 예보로 실제 돌아가는 해양·항만 디지털 트윈 공개 서비스는 없습니다(2026년 12월 조사).</li>
     <li><b>해외</b>일부 항만은 항내 정온도·장주기파를 72시간 앞서 예보해 하역·적재 판단에 씁니다.</li>
@@ -535,7 +539,7 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
       <p><b>방법</b>Boussinesq 사전 계산 + 항내 파고계 1~3개월 → 선석별 장주기 성분식 → 장주기파 하역한계(KDS 64 10 10)·선체동요 기준(PIANC 2023)</p>
       <p class="pst">과거 사례 재현 → 동해안 항만 겨울 시범 → 동해안 확산</p></article>
     <article><p class="pn">③<span class="ps on">시제품 작동</span></p><h4>크레인·야드 강풍 가드레일</h4>
-      <p><b>문제</b>작업 중지(KOSHA 순간 20 m/s)·이탈방지(산업안전보건기준 제140조, 30 m/s) 기준이 흩어져 있어 미리 계획하기 어렵습니다</p>
+      <p><b>문제</b>작업 중지(KOSHA 순간 20 m/s)·이탈방지(<a class="src" href="https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EC%82%B0%EC%97%85%EC%95%88%EC%A0%84%EB%B3%B4%EA%B1%B4%EA%B8%B0%EC%A4%80%EC%97%90%EA%B4%80%ED%95%9C%EA%B7%9C%EC%B9%99/%EC%A0%9C140%EC%A1%B0" target="_blank" rel="noopener" title="국가법령정보센터: 산업안전보건기준에 관한 규칙 제140조">산업안전보건기준 제140조</a>, 30 m/s) 기준이 흩어져 있어 미리 계획하기 어렵습니다</p>
       <p><b>방법</b>예보 돌풍 → 붐 높이 환산·현장 풍속계 보정 → 120·72·24시간 단계 체크리스트와 자동 고정 명령</p>
       <p class="pst">과거 강풍 사례 재현 → 터미널 1곳 → 자동화 부두 장비 제어 입력</p></article>
     <article><p class="pn">④<span class="ps on">시제품 작동</span></p><h4>운영 AI 판단 가드레일</h4>
@@ -543,7 +547,7 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
       <p><b>방법</b>AI 명령 + 선석·장비 상태 → 설계기준·안전규칙 조문으로 허용·보류·거부, 근거 조문과 감사 로그</p>
       <p class="pst">공개 데모 → AX 실증 장비의 안전 모듈 → 지침·표준화</p></article>
     <article><p class="pn">⑤<span class="ps">다음 단계</span></p><h4>운영형 연안재해 디지털 트윈</h4>
-      <p><b>문제</b>재해취약지구·외곽시설에 2조 원 넘게 투자되지만, 예보를 시설 단위 위험으로 바꾸는 운영 체계가 없습니다</p>
+      <p><b>문제</b>재해취약지구·외곽시설에 <a class="src" href="https://www.sedaily.com/article/20072443" target="_blank" rel="noopener" title="제4차 전국 항만기본계획 수정계획(2026–2030): 외곽시설 보강 1조 3000억, 재해취약지구 정비 9000억(서울경제 2026-07-27)">2조 원 넘게</a> 투자되지만, 예보를 시설 단위 위험으로 바꾸는 운영 체계가 없습니다</p>
       <p><b>방법</b>조위·해일·파랑 예보 → 미리 계산한 월파·침수 시나리오 보간 → 허용월파량(KDS 64) 비교 → 공개 경보</p>
       <p class="pst">태풍 사례 재현 → 지자체 1곳 → 재해취약지구 정비사업과 연계</p></article>
     <article class="pall"><p class="pn">공통</p><h4>현장 기록으로 기준 보정</h4>
@@ -699,8 +703,13 @@ footer{border-top:1px solid var(--line);padding-block:24px;font-size:14px;color:
     <div><b>해석 절차 표준화</b><p>조직의 해석 절차를 표준화하고 누구나 재현할 수 있게 남기는 역할</p></div>
   </div>
 </section>
+<section id="contact" class="wrap sec contact">
+  <p class="kick">연락하기</p>
+  <h2>메일이나 전화로 편하게 연락 주세요</h2>
+  <div class="cl"><span class="mail" data-u="firesinger" data-d="gmail.com" data-l="메일">firesinger (at) gmail.com</span><span class="tel" data-p="4905 4586 010" data-l="전화">전화</span></div>
+</section>
 <footer class="wrap"><span>Firesinger · 류성훈 · 해안·항만 수치해석 · <span class="mail" data-u="firesinger" data-d="gmail.com">firesinger (at) gmail.com</span></span><span>시연 화면은 설명용 근사, ‘실무 계산’ 화면은 과업 계산 결과입니다 · 위성영상·DEM 국토교통부 VWorld · 정사영상 국토지리정보원</span></footer>
-<script>/* 연락 메일: 수집기가 바로 읽지 않게 화면에서 조립 */document.querySelectorAll('.mail').forEach(e=>{const m=e.dataset.u+'@'+e.dataset.d,a=document.createElement('a');a.href='mailto:'+m;a.textContent=m;a.className='ml';e.replaceWith(a)})</script>
+<script>/* 연락 메일·전화: 수집기가 바로 읽지 않게 화면에서 조립 */(()=>{const mk=(e,h,t,c)=>{const a=document.createElement('a');a.href=h;a.className=c;if(e.dataset.l){const s=document.createElement('small');s.textContent=e.dataset.l;a.append(s)}a.append(t);e.replaceWith(a)};document.querySelectorAll('.mail').forEach(e=>{const m=e.dataset.u+'@'+e.dataset.d;mk(e,'mailto:'+m,m,'ml')});document.querySelectorAll('.tel').forEach(e=>{const p=e.dataset.p.split(' ').reverse();mk(e,'tel:'+p.join(''),p.join('-'),'tl')})})()</script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
