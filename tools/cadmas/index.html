@@ -9,13 +9,13 @@
 :root {
   --bg: #f8f9fa; --sidebar: #ffffff; --card: #f0f2f5; --border: #d0d5dd;
   --accent: #2563eb; --accent2: #0891b2; --success: #059669; --warn: #d97706; --danger: #dc2626;
-  --text: #1e293b; --text2: #475569; --text3: #94a3b8;
+  --text: #1e293b; --text2: #475569; --text3: #64748b;
   --obst: rgba(71,85,105,0.7); --porous: rgba(217,119,6,0.45);
   --water: rgba(37,99,235,0.15); --waterline: #2563eb;
 }
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family: 'Malgun Gothic','Segoe UI',sans-serif; background:var(--bg); color:var(--text); overflow:hidden; height:100vh; font-size:15px; }
-#app { display:flex; flex-direction:column; height:100vh; }
+#app { display:flex; flex-direction:column; height:calc(100vh - 31px); }   /* 위 31 px = 포트폴리오로 돌아가기 띠 */
 
 #header { display:flex; align-items:center; gap:12px; padding:10px 20px; background:#fff; border-bottom:2px solid var(--border); min-height:52px; }
 #header h1 { font-size:18px; font-weight:700; color:var(--accent); }
@@ -69,7 +69,8 @@ body { font-family: 'Malgun Gothic','Segoe UI',sans-serif; background:var(--bg);
 #canvas { display:block; cursor:crosshair; }
 #statusbar { display:flex; gap:20px; padding:6px 16px; background:#fff; border-top:2px solid var(--border); font-size:13px; color:var(--text2); font-family:'Consolas','D2Coding',monospace; }
 
-.tool-selector { display:flex; gap:6px; margin-bottom:10px; }
+.tool-selector { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.tool-selector .tool-btn { flex:1 1 30%; }
 .tool-btn { flex:1; padding:10px; text-align:center; font-size:14px; font-weight:600; border:2px solid var(--border); background:#fff; color:var(--text2); border-radius:6px; cursor:pointer; transition:all .15s; }
 .tool-btn:hover { background:var(--card); }
 .tool-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(37,99,235,0.06); }
@@ -83,6 +84,7 @@ body { font-family: 'Malgun Gothic','Segoe UI',sans-serif; background:var(--bg);
 </style>
 </head>
 <body>
+<a class="pf-back" href="../../" style="display:block;background:#05141b;color:#bfe3ea;font:600 13px/1 system-ui,sans-serif;padding:9px 16px;text-decoration:none;letter-spacing:.01em">← 류성훈 포트폴리오로 돌아가기</a>
 <div id="app">
   <div id="header">
     <h1>CADMAS-SURF/3D Preprocessor</h1>
@@ -698,10 +700,12 @@ function render() {
 
   // Axis labels
   ctx.fillStyle='#64748b'; ctx.font='12px Consolas,D2Coding,monospace'; ctx.textAlign='center';
-  const step=Math.max(1,Math.ceil(2.5/S.view.zoom*10)/10);
-  for(let x=Math.ceil(cx[0]/step)*step;x<=cx.at(-1);x+=step){ const[px,py]=m2s(x,cz[0]); if(px>30&&px<W-10) ctx.fillText(x.toFixed(1),px,Math.min(py+16,H-2)); }
+  /* 눈금 간격: 화면에서 가로 약 70 px·세로 약 28 px 이상이 되는 1·2·5 단위 (공개판 2026-12-21 고침: 예전에는 확대하면 숫자가 겹침) */
+  const nice=r=>{const p=Math.pow(10,Math.floor(Math.log10(r))),m=r/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p};
+  const stepX=nice(70/S.view.zoom),stepZ=nice(28/S.view.zoom),dg=s=>s>=1?0:Math.min(3,Math.ceil(-Math.log10(s)));
+  for(let x=Math.ceil(cx[0]/stepX)*stepX;x<=cx.at(-1)+1e-9;x+=stepX){ const[px,py]=m2s(x,cz[0]); if(px>30&&px<W-10) ctx.fillText(x.toFixed(dg(stepX)),px,Math.min(py+16,H-2)); }
   ctx.textAlign='right';
-  for(let z=Math.ceil(cz[0]/step)*step;z<=cz.at(-1);z+=step){ const[px,py]=m2s(cx[0],z); if(py>10&&py<H-10) ctx.fillText(z.toFixed(1),Math.max(m2s(cx[0],0)[0]-4,34),py+4); }
+  for(let z=Math.ceil(cz[0]/stepZ)*stepZ;z<=cz.at(-1)+1e-9;z+=stepZ){ const[px,py]=m2s(cx[0],z); if(py>10&&py<H-10) ctx.fillText(z.toFixed(dg(stepZ)),Math.max(m2s(cx[0],0)[0]-30,34),py+4); }
 
   // === WAVE GENERATOR (X- boundary) ===
   const[wsx,wsy1]=m2s(cx[0],cz.at(-1)); const[,wsy2]=m2s(cx[0],cz[0]);
@@ -1352,14 +1356,9 @@ function syncDepth(){
 
 // === EXPERIMENT DESIGN ===
 function calcWavelength(T, h, g=9.8){
-  // 분산관계식 반복 계산
-  let L = g*T*T/(2*Math.PI); // 심해파장
-  for(let i=0;i<100;i++){
-    const Lp=L;
-    L = g*T*T/(2*Math.PI) * Math.tanh(2*Math.PI*h/Lp);
-    if(Math.abs(L-Lp)<0.0001) break;
-  }
-  return L;
+  // 분산관계식 ω² = gk·tanh(kh)를 뉴턴법(solveK)으로 푼다.
+  // (공개판 2026-12-21 고침: 예전 고정점 반복은 얕은 물에서 수렴하지 않아, T 15 s·h 1 m에서 46.8 m 대신 63.1 m가 나옴)
+  return 2*Math.PI/solveK(2*Math.PI/T, h, g);
 }
 function calcExperiment(){
   const wtype = document.getElementById('wave-type').value;
@@ -1408,7 +1407,7 @@ function calcExperiment(){
   const dt = 0.02;  // 1/50초
 
   // 내부소스 위치 추천 (구조물에서 factor*L)
-  const srcX = propagDist;
+  const srcX = structX - factor*L;   // 구조물에서 factor·L 앞 (공개판 2026-12-21 고침: 예전에는 구조물 전면과 같은 값)
 
   const el = document.getElementById('exp-result');
   el.innerHTML =
@@ -1448,7 +1447,7 @@ ${ratio>1.1?'⚠ 도메인이 '+(totalDomain-domainLen).toFixed(0)+'m 부족!':'
   // Apply 버튼 표시 + 계산값 저장
   S._exp={H,T,L,h,wl:+(document.getElementById('wave-wl').value)||0,
           propagDist,absorberDist,totalDomain,gaugePositions,gaugeFromLeft,
-          tAnalysisRec,dt,waveSpeed,srcX,nGauges};
+          tAnalysisRec,tTotal,dt,waveSpeed,srcX,nGauges};
   document.getElementById('exp-apply-wrap').style.display='';
 }
 
@@ -1475,7 +1474,13 @@ function applyExperiment(){
   rebuildGrid();
 
   // === Settings: 시간 ===
-  document.getElementById('time-end').value=Math.round(e.tAnalysisRec);
+  /* 공개판 2026-12-21 고침: 계산 끝을 총 실험시간(3t₀+tW)으로, GRP·TRN 출력 끝도 같이(예전에는 출력이 15 s에서 끝남),
+     내부 소스 셀 번호를 새 격자에서 추천 위치의 셀로(예전에는 300 고정이라 격자 밖일 수 있음) */
+  const tEnd=Math.ceil(e.tTotal||e.tAnalysisRec);
+  document.getElementById('time-end').value=tEnd;
+  document.getElementById('out-grp-e').value=tEnd;document.getElementById('out-trn-e').value=tEnd;
+  {const gd=document.getElementById('out-grp-dt');if(+gd.value<2)gd.value=2}   /* 끝을 늘린 만큼 GRP(공간 스냅샷)는 도움말 권장 2 s 간격으로(0.1 s면 수만 장) */
+  document.getElementById('wave-src-cell').value=Math.max(1,Math.min(S.coords.x.length-1,xToCell(e.srcX)));
 
   // fitView를 다음 프레임에서 실행 (렌더링 완료 후)
   requestAnimationFrame(()=>{
@@ -1484,7 +1489,7 @@ function applyExperiment(){
       `Grid: ${S.coords.x.length}×${S.coords.y.length}×${S.coords.z.length} nodes\n`+
       `도메인: ${xTotal.toFixed(1)}m × ${zTop}m\n`+
       `dx=${dx}m, dz=${dz}m\n`+
-      `TIME END: ${Math.round(e.tAnalysisRec)}s\n\n`+
+      `TIME END·출력 끝: ${tEnd}s\n`+`내부 소스 셀: ${document.getElementById('wave-src-cell').value}\n\n`+
       `→ Grid 탭에서 구조물 부근 미세격자 추가 가능\n`+
       `→ Structure 탭에서 구조물 배치 후 게이지 설정`), 100);
   });
@@ -1503,8 +1508,14 @@ function generateMTB(){
     comps.push({H,w,k:solveK(w,dep,g),ph:0});
   } else {
     const Hs=+document.getElementById('wave-hs').value,Tp=+document.getElementById('wave-tp').value,gam=+document.getElementById('wave-gamma').value,N=+document.getElementById('wave-ncomp').value;
+    /* 공개판 2026-12-21 고침: ① 성분 주파수를 반복 주기(Duration)의 정수배로 맞춰 MTB 끝과 처음이 이어지게,
+       ② 위상은 고정 시드 난수라 미리보기와 다운로드가 같은 파형(시드는 페이지를 새로 열 때만 바뀜) */
+    const dur=+document.getElementById('wave-dur').value||600,f0=1/dur;
     const fp=1/Tp,fmin=0.3*fp,fmax=3*fp,df=(fmax-fmin)/N;
-    for(let i=0;i<N;i++){const f=fmin+(i+.5)*df,Sf=jonswap(f,Hs,Tp,gam),Hi=Math.sqrt(2*Sf*df),w=2*Math.PI*f; comps.push({H:Hi,w,k:solveK(w,dep,g),ph:Math.random()*2*Math.PI});}
+    if(!S.mtbSeed)S.mtbSeed=(Math.random()*2**31)>>>0;
+    let a=S.mtbSeed;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+    const used=new Set();
+    for(let i=0;i<N;i++){const n=Math.max(1,Math.round((fmin+(i+.5)*df)/f0));if(used.has(n))continue;used.add(n);const f=n*f0,Sf=jonswap(f,Hs,Tp,gam),Hi=Math.sqrt(2*Sf*df),w=2*Math.PI*f; comps.push({H:Hi,w,k:solveK(w,dep,g),ph:rnd()*2*Math.PI});}
     // Hs scaling: ensure 4*sqrt(sum(H^2/2)) = Hs
     let m0=0; for(const c of comps) m0+=c.H*c.H/2;
     const scale=Hs/(4*Math.sqrt(m0));
