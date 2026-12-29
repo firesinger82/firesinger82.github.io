@@ -618,7 +618,7 @@ code{font-family:inherit;color:var(--ink);background:#0d3443;padding:1px 6px;bor
   </div>
 <!-- surge-val:end -->
   <div class="cards c2">
-    <div class="card"><span class="st on">개발·검증 완료</span><h3>LISFLOOD-FP 8.3 — GPU 홍수 해석 개선</h3><p>공개 홍수 모델 LISFLOOD-FP 8.2의 GPU(CUDA) 해법을 고쳤습니다.</p><ul class="nx"><li><b>속도</b> — A100에서 24시간·1,060만 셀 홍수 계산 105분 → 9.4분</li><li><b>재현성</b> — 큰 격자의 메모리 오류와 실행마다 결과가 달라지던 스레드 동기화 누락 수정</li><li><b>검증</b> — 8.2가 도는 시험 사례에서 결과 파일이 바이트 단위로 같음, Apple GPU(Metal) 해법 추가</li></ul></div>
+    <div class="card"><span class="st on">개발</span><h3>LISFLOOD-FP GPU 해법 — weir 처리 수정</h3><p>공개 홍수 모델 LISFLOOD-FP의 GPU(CUDA) 가속 해법에서 weir(월류) 유량이 CPU 해법과 다르게 계산되던 것을 고쳤습니다.</p><ul class="nx"><li><b>수정</b> — weir 면 유량을 CPU 코드와 같은 수심 조건·식으로 계산</li><li><b>기반</b> — LISFLOOD-FP 8.3 (<a class="src" href="https://doi.org/10.5194/egusphere-2026-6299" target="_blank" rel="noopener" title="Rehman, Teferle, Kesserwani: LISFLOOD-FP 8.3, EGUsphere 프리프린트(GMD 심사 중)">Rehman 외, 2026 프리프린트</a>)</li></ul></div>
     <div class="card"><span class="st on">실무 적용</span><h3>침수 확률 래스터</h3><p>지반고(DEM) 오차를 로지스틱 분포(척도 σ)로 보고, 설계 수위 H가 지반고를 넘을 확률을 <code style="white-space:nowrap">P = 1/(1+exp((DEM−H)/σ))</code>로 계산합니다. 지형 오차를 반영한 침수 확률 지도입니다.</p></div>
     <div class="card"><span class="st on">실무 적용</span><h3>AI 에이전트 기반 작업 자동화</h3><p>Claude Code 기반 에이전트 하네스를 구축해 모델 실행 모니터링, 자료 처리, 보고서 작업을 자동화하고 있습니다.</p></div>
     <div class="card"><span class="st go">자체 빌드 전환 중</span><h3>EFDC+ 자체 빌드와 전처리 도구</h3><p>GPL로 공개된 EFDC+ Fortran 원본에서 수리 코어(ADI·압력 해법)·난류·유사 이동 모듈을 분석하고, Intel 컴파일러로 MPI 병렬 실행 파일을 직접 빌드했습니다. 격자·수심·경계·입력 파일·실행·결과 화면을 갖춘 전처리 도구도 만들어, 상용 GUI(EFDC Explorer)에 맡기던 설정을 옮기고 있습니다.</p></div>
